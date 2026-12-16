@@ -12,6 +12,32 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/* IIR all-pass phase-splitter pairs (see python/hearing_aid_dsp.py `_SHIFTER_COEFFS`). */
+typedef struct {
+    int   sample_rate;
+    int   sections;
+    float a[HA_SHIFT_MAX_SECTIONS];
+    float b[HA_SHIFT_MAX_SECTIONS];
+} HaShifterDesign;
+
+static const HaShifterDesign k_shifter_designs[] = {
+    { 16000, 5,
+      { -0.058021447309959596f, -0.3967900809958727f, -0.7176760053543209f, -0.889976832858878f, -0.9668754874717645f, 0.0f },
+      { -0.20814312234672325f, -0.5750865164441177f, -0.8204003967079666f, -0.9359260897493805f, -0.9897607022793657f, 0.0f } },
+    { 22050, 5,
+      { -0.06561664135346718f, -0.4323115400235672f, -0.7519915519151845f, -0.9094499608135816f, -0.9740752449573538f, 0.0f },
+      { -0.23160122703505362f, -0.6135640460853443f, -0.8474444386744493f, -0.9487283630262379f, -0.9920918360325877f, 0.0f } },
+    { 32000, 6,
+      { -0.05278331235951704f, -0.3680488441171423f, -0.6835611558896696f, -0.8649509088616526f, -0.9478703808062151f, -0.9841246784994803f },
+      { -0.19083949886827847f, -0.5406137446074178f, -0.7903342983203551f, -0.9149999650021475f, -0.9694595343530453f, -0.9950867108397687f } },
+    { 44100, 6,
+      { -0.05924788418535375f, -0.39618277500393156f, -0.7055643693197408f, -0.878026495115458f, -0.9554956100278439f, -0.9871778519797081f },
+      { -0.21043931448636036f, -0.5681761059921491f, -0.807077806040308f, -0.9252114806418632f, -0.9746972727055122f, -0.9960930724610976f } },
+    { 48000, 6,
+      { -0.05271451221643693f, -0.35830822883922514f, -0.6734316293660207f, -0.8684679109454781f, -0.9542861558568841f, -0.9873980227290834f },
+      { -0.1879880141816434f, -0.5266899439518669f, -0.78786480847073f, -0.9212327424536491f, -0.9746297963460793f, -0.9962049014872877f } },
+};
+
 static inline float clampf_val(float x, float lo, float hi) {
     return (x < lo) ? lo : ((x > hi) ? hi : x);
 }
@@ -124,22 +150,35 @@ static float wdrc_step(HaWDRCBand *b, float x) {
     return x * db_to_lin(gain_db);
 }
 
-void ha_init(HearingAidState *st, int sample_rate) {
+int ha_init(HearingAidState *st, int sample_rate) {
     memset(st, 0, sizeof(*st));
-    st->sample_rate = (sample_rate > 0) ? sample_rate : 16000;
+    const HaShifterDesign *design = NULL;
+    for (size_t i = 0; i < sizeof(k_shifter_designs) / sizeof(k_shifter_designs[0]); ++i) {
+        if (k_shifter_designs[i].sample_rate == sample_rate) design = &k_shifter_designs[i];
+    }
+    long taps = lroundf(0.009f * (float)sample_rate);
+    if (design == NULL || taps < 1 || taps > HA_AFC_TAPS_MAX) {
+        return -1;
+    }
+    st->sample_rate = sample_rate;
     st->enabled = 1;
 
-    /* 1. AFC configuration */
+    /* 1. AFC configuration (VSS-NLMS; decorrelation comes from the frequency shifter) */
     st->afc_enabled = 1;
-    st->afc_step_size = 0.15f;
+    st->afc_taps = (int)taps;
+    st->afc_step_size = 0.002f;
     st->afc_vss_weight = 0.10f;
     st->afc_leakage = 1e-5f;
     st->afc_e_pwr = 1e-4f;
-    float scale = 16000.0f / (float)st->sample_rate;
-    float p1 = powf(0.70f, scale);
-    float p2 = powf(0.80f, scale);
-    st->pw_c1 = p1 + p2;
-    st->pw_c2 = p1 * p2;
+
+    /* 1b. Forward-path frequency shifter */
+    st->shift_enabled = 1;
+    st->shift_sections = design->sections;
+    for (int i = 0; i < design->sections; ++i) {
+        st->shift_ca[i] = design->a[i];
+        st->shift_cb[i] = design->b[i];
+    }
+    ha_set_frequency_shift(st, 10.0f);
 
     /* 2. 4-Band LR4 Crossover at 500, 1500, 3500 Hz */
     float fs = (float)st->sample_rate;
@@ -189,6 +228,35 @@ void ha_init(HearingAidState *st, int sample_rate) {
     st->candidate_scene = HA_SCENE_SPEECH_QUIET;
     st->noise_floor_pwr = 1e-6f;
     for (int i = 0; i < 4; ++i) st->scene_scores[i] = 0.25f;
+    return 0;
+}
+
+void ha_set_frequency_shift(HearingAidState *st, float shift_hz) {
+    st->shift_dphi = 2.0 * M_PI * (double)shift_hz / (double)st->sample_rate;
+}
+
+static float shifter_cascade(float x, const float *c, float (*s)[4], int n) {
+    for (int i = 0; i < n; ++i) {
+        float y = c[i] * (x - s[i][3]) + s[i][1];
+        s[i][1] = s[i][0];
+        s[i][0] = x;
+        s[i][3] = s[i][2];
+        s[i][2] = y;
+        x = y;
+    }
+    return x;
+}
+
+static float shifter_step(HearingAidState *st, float u) {
+    if (!st->shift_enabled) return u;
+    float re = shifter_cascade(u, st->shift_ca, st->shift_sa, st->shift_sections);
+    float im_now = shifter_cascade(u, st->shift_cb, st->shift_sb, st->shift_sections);
+    float im = st->shift_q_delay;            /* extra z^-1 on the Q branch */
+    st->shift_q_delay = im_now;
+    float out = re * (float)cos(st->shift_phi) - im * (float)sin(st->shift_phi);
+    st->shift_phi += st->shift_dphi;
+    if (st->shift_phi >= 2.0 * M_PI) st->shift_phi -= 2.0 * M_PI;
+    return out;
 }
 
 void ha_apply_scene_profile(HearingAidState *st, HaSceneClass scene) {
@@ -328,7 +396,7 @@ void ha_process_frame(HearingAidState *st, const float *in_frame, float *out_fra
         /* 1. Adaptive Feedback Cancellation */
         float f_hat = 0.0f;
         if (st->afc_enabled) {
-            for (int k = 0; k < HA_AFC_TAPS; ++k) {
+            for (int k = 0; k < st->afc_taps; ++k) {
                 f_hat += st->afc_w[k] * st->afc_y_hist[k];
             }
         }
@@ -357,7 +425,10 @@ void ha_process_frame(HearingAidState *st, const float *in_frame, float *out_fra
             u = biquad_step(&st->eq[q], u);
         }
 
-        /* 5. Output Safety Limiter (AGCo) + soft ceiling */
+        /* 5. Single-sideband frequency shift (decorrelates the AFC loop) */
+        u = shifter_step(st, u);
+
+        /* 6. Output Safety Limiter (AGCo) + soft ceiling */
         float mag = fabsf(u);
         float alpha = (mag > st->lim_env) ? st->lim_alpha_a : st->lim_alpha_r;
         st->lim_env = alpha * st->lim_env + (1.0f - alpha) * mag;
@@ -369,41 +440,33 @@ void ha_process_frame(HearingAidState *st, const float *in_frame, float *out_fra
         float y_out = tanhf(u);
         out_frame[i] = y_out;
 
-        /* 6. Update AFC weights (PEM-VSS-NLMS) & regressor history */
+        /* 7. Update AFC weights (VSS-NLMS) & regressor history */
         if (st->afc_enabled) {
-            float ew = err - st->pw_c1 * st->pw_e1 + st->pw_c2 * st->pw_e2;
-            st->pw_e2 = st->pw_e1;
-            st->pw_e1 = err;
-
-            st->afc_e_pwr = 0.99f * st->afc_e_pwr + 0.01f * (ew * ew);
-            float yw_norm = 0.0f;
-            for (int k = 0; k < HA_AFC_TAPS; ++k) {
-                yw_norm += st->afc_yw_hist[k] * st->afc_yw_hist[k];
+            const int taps = st->afc_taps;
+            st->afc_e_pwr = 0.99f * st->afc_e_pwr + 0.01f * (err * err);
+            float y_norm = 0.0f;
+            for (int k = 0; k < taps; ++k) {
+                y_norm += st->afc_y_hist[k] * st->afc_y_hist[k];
             }
-            float denom = yw_norm + (float)HA_AFC_TAPS * st->afc_vss_weight * st->afc_e_pwr + 1e-4f;
+            float denom = y_norm + (float)taps * st->afc_vss_weight * st->afc_e_pwr + 1e-4f;
             float mu_eff = st->afc_step_size / denom;
 
             float w_norm_sq = 0.0f;
             float leak = 1.0f - st->afc_leakage;
-            for (int k = 0; k < HA_AFC_TAPS; ++k) {
-                st->afc_w[k] = leak * st->afc_w[k] + mu_eff * ew * st->afc_yw_hist[k];
+            for (int k = 0; k < taps; ++k) {
+                st->afc_w[k] = leak * st->afc_w[k] + mu_eff * err * st->afc_y_hist[k];
                 w_norm_sq += st->afc_w[k] * st->afc_w[k];
             }
             if (w_norm_sq > 2.25f) {
                 float s = 1.5f / sqrtf(w_norm_sq);
-                for (int k = 0; k < HA_AFC_TAPS; ++k) st->afc_w[k] *= s;
+                for (int k = 0; k < taps; ++k) st->afc_w[k] *= s;
+                st->afc_clamp_events++;
             }
 
-            float yw = y_out - st->pw_c1 * st->pw_y1 + st->pw_c2 * st->pw_y2;
-            st->pw_y2 = st->pw_y1;
-            st->pw_y1 = y_out;
-
-            for (int k = HA_AFC_TAPS - 1; k > 0; --k) {
-                st->afc_y_hist[k]  = st->afc_y_hist[k - 1];
-                st->afc_yw_hist[k] = st->afc_yw_hist[k - 1];
+            for (int k = taps - 1; k > 0; --k) {
+                st->afc_y_hist[k] = st->afc_y_hist[k - 1];
             }
-            st->afc_y_hist[0]  = y_out;
-            st->afc_yw_hist[0] = yw;
+            st->afc_y_hist[0] = y_out;
         }
     }
 

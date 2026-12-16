@@ -12,7 +12,7 @@ Closed-loop processing chain:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
@@ -25,6 +25,8 @@ from hearing_aid_dsp import (
     AdaptiveFeedbackCanceller,
     AudiogramEqualizer,
     EQConfig,
+    FrequencyShifter,
+    FrequencyShifterConfig,
     LimiterConfig,
     MultibandWDRC,
     MultibandWDRCConfig,
@@ -44,6 +46,7 @@ class HearingAidConfig:
     wdrc: MultibandWDRCConfig = field(default_factory=MultibandWDRCConfig)
     eq: EQConfig = field(default_factory=EQConfig)
     limiter: LimiterConfig = field(default_factory=LimiterConfig)
+    shifter: FrequencyShifterConfig = field(default_factory=FrequencyShifterConfig)
     preamp_gain: float = 1.0
 
 
@@ -71,18 +74,7 @@ def simulate_hearing_aid_loop(
 
     # Ensure AFC filter length covers physical delay + resonant filter tail
     afc_len = max(cfg.afc.filter_length, delay_samples + int(round(0.006 * fs)))
-    afc_cfg = AFCConfig(
-        sample_rate=fs,
-        filter_length=afc_len,
-        step_size=cfg.afc.step_size,
-        regularization=cfg.afc.regularization,
-        vss_speech_weight=cfg.afc.vss_speech_weight,
-        leakage=cfg.afc.leakage,
-        max_weight_norm=cfg.afc.max_weight_norm,
-        use_prewhitening=cfg.afc.use_prewhitening,
-        enabled=cfg.afc.enabled,
-    )
-    afc = AdaptiveFeedbackCanceller(afc_cfg)
+    afc = AdaptiveFeedbackCanceller(replace(cfg.afc, sample_rate=fs, filter_length=afc_len))
 
     nr_cfg = NRConfig(
         sample_rate=fs,
@@ -99,6 +91,7 @@ def simulate_hearing_aid_loop(
     wdrc = MultibandWDRC(fs, cfg.wdrc)
     eq = AudiogramEqualizer(fs, cfg.eq)
     limiter = OutputSafetyLimiter(fs, cfg.limiter)
+    shifter = FrequencyShifter(fs, cfg.shifter)
 
     n_samples = len(x)
     y = np.zeros(n_samples, dtype=np.float64)
@@ -125,11 +118,12 @@ def simulate_hearing_aid_loop(
         fb_hat_trace[n] = f_hat
         err_trace[n] = err_sample
 
-        # 4. Forward Hearing Aid DSP Chain: Preamp -> NR -> Crossover+WDRC -> EQ -> AGCo Limiter
+        # 4. Forward chain: Preamp -> NR -> Crossover+WDRC -> EQ -> Freq. shift (AFC decorrelation) -> Limiter
         u = cfg.preamp_gain * err_sample
         u = nr.process_sample(u)
         u = wdrc.process_sample(u)
         u = eq.process_sample(u)
+        u = shifter.process_sample(u)
         y_out = limiter.process_sample(u)
         y[n] = y_out
 
@@ -161,6 +155,7 @@ def simulate_hearing_aid_loop(
         "peak_out": float(np.max(np.abs(y))),
         "delay_samples": float(delay_samples),
         "afc_taps": float(afc_len),
+        "afc_clamp_events": float(afc.clamp_events),
     }
     traces = {
         "fb_true": fb_true_trace,
@@ -215,6 +210,7 @@ def main(wav_path: Optional[Path] = None) -> None:
                 wdrc=MultibandWDRCConfig(enabled=True),
                 eq=EQConfig(enabled=True),
                 limiter=LimiterConfig(enabled=True),
+                shifter=FrequencyShifterConfig(enabled=False),
             ),
         ),
         (
@@ -222,7 +218,7 @@ def main(wav_path: Optional[Path] = None) -> None:
             x,
             HearingAidConfig(
                 crosstalk=strong_fb,
-                afc=AFCConfig(sample_rate=fs, enabled=True, step_size=0.15, vss_speech_weight=0.10),
+                afc=AFCConfig(sample_rate=fs, enabled=True),
                 nr=NRConfig(sample_rate=fs, enabled=True),
                 wdrc=MultibandWDRCConfig(enabled=True),
                 eq=EQConfig(enabled=True),
@@ -234,7 +230,7 @@ def main(wav_path: Optional[Path] = None) -> None:
             x_soft,
             HearingAidConfig(
                 crosstalk=strong_fb,
-                afc=AFCConfig(sample_rate=fs, enabled=True, step_size=0.15, vss_speech_weight=0.10),
+                afc=AFCConfig(sample_rate=fs, enabled=True),
                 nr=NRConfig(sample_rate=fs, enabled=True),
                 wdrc=MultibandWDRCConfig(enabled=True),
                 eq=EQConfig(enabled=True),
@@ -246,7 +242,7 @@ def main(wav_path: Optional[Path] = None) -> None:
             x_noisy,
             HearingAidConfig(
                 crosstalk=strong_fb,
-                afc=AFCConfig(sample_rate=fs, enabled=True, step_size=0.15, vss_speech_weight=0.10),
+                afc=AFCConfig(sample_rate=fs, enabled=True),
                 nr=NRConfig(sample_rate=fs, enabled=True),
                 wdrc=MultibandWDRCConfig(enabled=True),
                 eq=EQConfig(enabled=True),
@@ -258,7 +254,7 @@ def main(wav_path: Optional[Path] = None) -> None:
             x_noisy,
             HearingAidConfig(
                 crosstalk=strong_fb,
-                afc=AFCConfig(sample_rate=fs, enabled=True, step_size=0.15, vss_speech_weight=0.10),
+                afc=AFCConfig(sample_rate=fs, enabled=True),
                 nr=NRConfig(sample_rate=fs, enabled=False),
                 wdrc=MultibandWDRCConfig(enabled=True),
                 eq=EQConfig(enabled=True),

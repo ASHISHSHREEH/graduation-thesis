@@ -2,6 +2,7 @@
 
 Implements the modular stages defined in `docs/literature_review_and_architecture.md`:
 1. AdaptiveFeedbackCanceller (AFC): VSS-NLMS adaptive FIR filter canceling F(z)y(n).
+1b. FrequencyShifter: forward-path single-sideband shift that decorrelates the AFC loop.
 2. SpectralNoiseReducer (NR): Low-latency STFT overlap-add Wiener denoiser.
 3. LinkwitzRiley4Crossover: 4-band phase-compensated LR4 crossover filter bank.
 4. MultibandWDRC: Per-band Wide Dynamic Range Compression (attack/release, soft knee).
@@ -11,8 +12,9 @@ Implements the modular stages defined in `docs/literature_review_and_architectur
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
-from typing import List, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 import numpy as np
 from scipy import signal
@@ -25,46 +27,153 @@ from scipy import signal
 
 @dataclass
 class AFCConfig:
-    """Configuration for Adaptive Feedback Cancellation (PEM-VSS-NLMS)."""
+    """Configuration for Adaptive Feedback Cancellation.
+
+    Default: VSS-NLMS on the raw receiver regressor with a small step size, used
+    together with the forward-path `FrequencyShifter` for decorrelation. On real
+    speech (CMU ARCTIC, 4 ms forward delay) this keeps the loop usable ~9 dB above
+    the no-AFC maximum stable gain, is deterministic, and never engages the
+    weight-norm safety clamp (see `afc_benchmark.py`).
+
+    Pre-whitening modes are kept for ablation (`use_prewhitening=True`):
+
+    Prediction-error-method AFC (Spriet, Proudler, Moonen & Wouters, IEEE TSP 2005):
+    an adaptive LPC model A(z) of the near-end signal is re-estimated from the AFC
+    error every `lpc_hop_ms`, and BOTH the error and the receiver regressor are
+    filtered by the same A(z) before the NLMS update. This removes the closed-loop
+    correlation bias that otherwise drives the filter toward cancelling the
+    desired signal instead of the feedback path.
+
+    Short-term LPC cannot whiten periodic (voiced / tonal) input: harmonics spaced
+    by the pitch frequency are finer than its spectral resolution. With `use_ltp`
+    a 1-tap long-term (pitch) predictor is cascaded, W(z) = A(z) (1 - beta z^-T),
+    with T searched over [fs/ltp_max_hz, fs/ltp_min_hz] on the LPC residual.
+
+    `prewhitening_mode`:
+      "adaptive" -- PEM with per-block LPC (+ optional pitch predictor). Lower
+                    bias than legacy at low gain, but the near-end model is
+                    estimated from the AFC error, so at howl onset it models the
+                    howl as "predictable signal" and whitens it away: no added
+                    stable gain on real speech.
+      "fixed"    -- legacy fixed 2-pole model (the original implementation). It
+                    biases the update for any input that does not match the model;
+                    with step_size=0.15 it diverges onto the norm clamp and the
+                    closed loop becomes chaotic.
+    """
 
     sample_rate: int = 16000
     filter_length: int = 128
-    step_size: float = 0.15
+    step_size: float = 0.002
     regularization: float = 1e-4
     vss_speech_weight: float = 0.10
     leakage: float = 1e-5
     max_weight_norm: float = 1.5
-    use_prewhitening: bool = True
+    use_prewhitening: bool = False
+    prewhitening_mode: str = "adaptive"
+    lpc_order: int = 20
+    lpc_window_ms: float = 40.0
+    lpc_hop_ms: float = 8.0
+    lpc_white_noise_db: float = -40.0
+    use_ltp: bool = True
+    ltp_min_hz: float = 60.0
+    ltp_max_hz: float = 400.0
+    ltp_voicing_threshold: float = 0.3
+    ltp_max_gain: float = 0.95
     enabled: bool = True
 
 
-class AdaptiveFeedbackCanceller:
-    """Sample-by-sample Pre-Whitened Variable Step-Size NLMS feedback canceller.
+def _levinson_durbin(r: np.ndarray, order: int) -> np.ndarray | None:
+    """Solve the LPC normal equations; return A(z) = [1, a1..aP] or None if ill-conditioned."""
+    a = np.zeros(order + 1, dtype=np.float64)
+    a[0] = 1.0
+    err = float(r[0])
+    for i in range(1, order + 1):
+        acc = float(r[i] + np.dot(a[1:i], r[i - 1 : 0 : -1]))
+        k = -acc / err
+        if not np.isfinite(k) or abs(k) >= 1.0:
+            return None
+        prev = a[1:i].copy()
+        a[1:i] = prev + k * prev[::-1]
+        a[i] = k
+        err *= 1.0 - k * k
+        if err <= 0.0:
+            return None
+    return a
 
-    Estimates feedback path f_hat(n) = w^T y_hist(n-1) and subtracts it from
-    microphone input m(n) = x(n) + f(n). Uses a sample-rate-invariant 2nd-order
-    vocal-tract pre-whitening filter in the weight update (PEM-AFC) together with
-    filter-length-scaled VSS regularization to reduce speech correlation bias.
+
+class AdaptiveFeedbackCanceller:
+    """Sample-by-sample VSS-NLMS feedback canceller (optional PEM pre-whitening).
+
+    Estimates feedback f_hat(n) = w^T y_hist(n) from past receiver output and
+    subtracts it from the microphone m(n) = x(n) + f(n). With pre-whitening, the
+    weight update uses W(z)-filtered error and regressor (W = adaptive LPC [+ pitch]
+    model of the near-end signal, or the legacy fixed model); without it, the
+    update is plain NLMS and decorrelation comes from the forward-path shifter.
+
+    Telemetry: `clamp_events` counts how often the safety norm clamp engaged
+    (should be 0 for a converging canceller); `lpc_updates` counts A(z) refreshes.
     """
 
     def __init__(self, cfg: AFCConfig) -> None:
         self.cfg = cfg
-        self.w = np.zeros(cfg.filter_length, dtype=np.float64)
-        self.y_hist = np.zeros(cfg.filter_length, dtype=np.float64)
-        self.yw_hist = np.zeros(cfg.filter_length, dtype=np.float64)
+        mode = cfg.prewhitening_mode if cfg.use_prewhitening else "none"
+        if mode not in ("adaptive", "fixed", "none"):
+            raise ValueError(f"prewhitening_mode must be 'adaptive' or 'fixed', got {cfg.prewhitening_mode!r}")
+        self._mode = mode
+
+        if mode == "adaptive":
+            order = max(1, int(cfg.lpc_order))
+        elif mode == "fixed":
+            order = 2
+        else:
+            order = 0
+        self._order = order
+
+        fs = float(cfg.sample_rate)
+        if mode == "adaptive" and cfg.use_ltp:
+            self._ltp_min_lag = max(order + 1, int(np.floor(fs / cfg.ltp_max_hz)))
+            self._ltp_max_lag = max(self._ltp_min_lag, int(np.ceil(fs / cfg.ltp_min_hz)))
+        else:
+            self._ltp_min_lag = 0
+            self._ltp_max_lag = 0
+        self.ltp_lag = 0
+        self.ltp_gain = 0.0
+
+        n_taps = int(cfg.filter_length)
+        self.w = np.zeros(n_taps, dtype=np.float64)
+        # Raw receiver history y(n-1-k), long enough to re-filter the whole regressor
+        # through the cascade A(z)(1 - beta z^-T).
+        self._y_raw = np.zeros(n_taps + order + self._ltp_max_lag, dtype=np.float64)
+        self.y_hist = self._y_raw[:n_taps]              # view: y(n-1-k), k = 0..L-1
+        self.yw_hist = np.zeros(n_taps, dtype=np.float64)  # (W*y)(n-1-k) under the CURRENT W(z)
+        self._e_raw = np.zeros(order + 1 + self._ltp_max_lag, dtype=np.float64)  # e(n-j)
+
+        self.a = np.zeros(order + 1, dtype=np.float64)
+        self.a[0] = 1.0
+        if mode == "fixed":
+            # Legacy sample-rate-invariant 2nd-order model with zeros at 0.70 / 0.80 (at 16 kHz).
+            scale = 16000.0 / max(8000, cfg.sample_rate)
+            p1 = 0.70 ** scale
+            p2 = 0.80 ** scale
+            self.a[1] = -(p1 + p2)
+            self.a[2] = p1 * p2
+
         self.e_power_ema = 1e-4
         self._ema_alpha = 0.99
+        self.clamp_events = 0
+        self.lpc_updates = 0
 
-        # Sample-rate-invariant 2nd-order speech pre-whitening zeros at ~900 Hz / ~600 Hz (at 16 kHz)
-        scale = 16000.0 / max(8000, cfg.sample_rate)
-        p1 = 0.70 ** scale
-        p2 = 0.80 ** scale
-        self._pw_c1 = p1 + p2
-        self._pw_c2 = p1 * p2
-        self._e1 = 0.0
-        self._e2 = 0.0
-        self._y1 = 0.0
-        self._y2 = 0.0
+        if mode == "adaptive":
+            self._lpc_win_len = max(order + 2, int(round(cfg.lpc_window_ms * 1e-3 * fs)))
+            if self._ltp_max_lag and self._lpc_win_len < 2 * self._ltp_max_lag:
+                raise ValueError("lpc_window_ms must cover at least two of the longest pitch periods (1/ltp_min_hz)")
+            self._lpc_hop = max(1, int(round(cfg.lpc_hop_ms * 1e-3 * fs)))
+            self._lpc_buf = np.zeros(self._lpc_win_len, dtype=np.float64)
+            self._lpc_win = np.hanning(self._lpc_win_len)
+            self._lpc_pos = 0
+            self._lpc_filled = 0
+            self._lpc_count = 0
+            self._wnc = 1.0 + 10.0 ** (cfg.lpc_white_noise_db / 10.0)
 
     def predict(self) -> float:
         """Predict current feedback sample from prior receiver output samples."""
@@ -78,24 +187,25 @@ class AdaptiveFeedbackCanceller:
         err = float(mic_sample - f_hat)
 
         if self.cfg.enabled:
-            if self.cfg.use_prewhitening:
-                ew = err - self._pw_c1 * self._e1 + self._pw_c2 * self._e2
-                self._e2 = self._e1
-                self._e1 = err
-                reg_hist = self.yw_hist
-            else:
-                ew = err
-                reg_hist = self.y_hist
+            if len(self._e_raw) > 1:
+                self._e_raw[1:] = self._e_raw[:-1]
+            self._e_raw[0] = err
+            ew = self._whiten(self._e_raw)
 
             self.e_power_ema = self._ema_alpha * self.e_power_ema + (1.0 - self._ema_alpha) * (ew * ew)
-            y_norm_sq = float(np.dot(reg_hist, reg_hist))
+            y_norm_sq = float(np.dot(self.yw_hist, self.yw_hist))
             denom = y_norm_sq + self.cfg.filter_length * self.cfg.vss_speech_weight * self.e_power_ema + self.cfg.regularization
             mu_eff = self.cfg.step_size / denom
 
-            self.w = (1.0 - self.cfg.leakage) * self.w + mu_eff * ew * reg_hist
-            w_norm = float(np.linalg.norm(self.w))
+            self.w *= 1.0 - self.cfg.leakage
+            self.w += (mu_eff * ew) * self.yw_hist
+            w_norm = float(np.sqrt(np.dot(self.w, self.w)))
             if w_norm > self.cfg.max_weight_norm:
                 self.w *= self.cfg.max_weight_norm / w_norm
+                self.clamp_events += 1
+
+            if self._mode == "adaptive":
+                self._push_lpc_sample(err)
 
         if out_sample_for_next is not None:
             self.push_output(out_sample_for_next)
@@ -104,18 +214,175 @@ class AdaptiveFeedbackCanceller:
     def push_output(self, y_sample: float) -> None:
         """Push receiver output y(n) into the causal regressor buffers."""
         y_val = float(y_sample)
-        self.y_hist[1:] = self.y_hist[:-1]
-        self.y_hist[0] = y_val
+        self._y_raw[1:] = self._y_raw[:-1]
+        self._y_raw[0] = y_val
+        yw = self._whiten(self._y_raw)
+        self.yw_hist[1:] = self.yw_hist[:-1]
+        self.yw_hist[0] = yw
 
-        if self.cfg.use_prewhitening:
-            yw = y_val - self._pw_c1 * self._y1 + self._pw_c2 * self._y2
-            self._y2 = self._y1
-            self._y1 = y_val
-            self.yw_hist[1:] = self.yw_hist[:-1]
-            self.yw_hist[0] = yw
+    def _whiten(self, hist: np.ndarray) -> float:
+        """Apply W(z) = A(z)(1 - beta z^-T) at the newest sample of `hist` (hist[0] = newest)."""
+        p1 = self._order + 1
+        val = float(np.dot(self.a, hist[:p1]))
+        if self.ltp_gain > 0.0:
+            t = self.ltp_lag
+            val -= self.ltp_gain * float(np.dot(self.a, hist[t : t + p1]))
+        return val
 
+    # -- adaptive LPC (PEM) -------------------------------------------------
+
+    def _push_lpc_sample(self, err: float) -> None:
+        self._lpc_buf[self._lpc_pos] = err
+        self._lpc_pos = (self._lpc_pos + 1) % self._lpc_win_len
+        if self._lpc_filled < self._lpc_win_len:
+            self._lpc_filled += 1
+        self._lpc_count += 1
+        if self._lpc_count >= self._lpc_hop and self._lpc_filled == self._lpc_win_len:
+            self._lpc_count = 0
+            self._update_lpc()
+
+    def _update_lpc(self) -> None:
+        """Re-estimate A(z) from the windowed AFC error and re-filter the regressor history."""
+        n = self._lpc_win_len
+        seg = np.roll(self._lpc_buf, -self._lpc_pos) * self._lpc_win   # oldest sample first
+        order = self._order
+        r = np.empty(order + 1, dtype=np.float64)
+        for k in range(order + 1):
+            r[k] = float(np.dot(seg[: n - k], seg[k:]))
+        if r[0] <= 1e-12 * n:
+            return                                   # silence: keep the previous model
+        r[0] *= self._wnc                            # white-noise correction (conditioning)
+        a_new = _levinson_durbin(r, order)
+        if a_new is None:
+            return
+        self.a = a_new
+        if self._ltp_max_lag:
+            self._update_ltp(np.roll(self._lpc_buf, -self._lpc_pos))
+        # Keep error- and regressor-side filtering consistent:
+        #   c[k] = sum_j a_j y(n-1-k-j),  yw_hist[k] = c[k] - beta c[k+T].
+        c = np.correlate(self._y_raw, self.a, mode="valid")
+        n_taps = len(self.yw_hist)
+        if self.ltp_gain > 0.0:
+            t = self.ltp_lag
+            self.yw_hist[:] = c[:n_taps] - self.ltp_gain * c[t : t + n_taps]
+        else:
+            self.yw_hist[:] = c[:n_taps]
+        self.lpc_updates += 1
+
+    def _update_ltp(self, seg: np.ndarray) -> None:
+        """1-tap pitch predictor on the LPC residual of the (unwindowed) analysis segment."""
+        res = np.correlate(seg, self.a[::-1], mode="valid")     # A(z) applied, oldest first
+        t_lo, t_hi = self._ltp_min_lag, min(self._ltp_max_lag, len(res) // 2)
+        best_rho, best_t, best_beta = 0.0, 0, 0.0
+        for t in range(t_lo, t_hi + 1):
+            cur, past = res[t:], res[:-t]
+            num = float(np.dot(cur, past))
+            if num <= 0.0:
+                continue
+            den = float(np.dot(past, past))
+            eng = float(np.dot(cur, cur))
+            rho = num / np.sqrt(den * eng + 1e-30)
+            if rho > best_rho:
+                best_rho, best_t, best_beta = rho, t, num / (den + 1e-30)
+        if best_rho >= self.cfg.ltp_voicing_threshold:
+            self.ltp_lag = best_t
+            self.ltp_gain = float(min(best_beta, self.cfg.ltp_max_gain))
+        else:
+            self.ltp_lag = 0
+            self.ltp_gain = 0.0
 
 OptionalFloat = float | None
+
+
+# ---------------------------------------------------------------------------
+# 1b. Forward-path frequency shifter (AFC decorrelation)
+# ---------------------------------------------------------------------------
+
+# IIR all-pass phase-splitter pairs: branch P = prod (a + z^-2)/(1 + a z^-2),
+# branch Q = z^-1 prod (b + z^-2)/(1 + b z^-2); P and Q differ by 90 degrees from
+# 50 Hz to fs/2 - 50 Hz (max phase error 0.01-0.03 deg). Designed by minimax
+# optimisation; measured image-sideband rejection is <= -69 dB from 85 Hz to 7 kHz (worst: 85 Hz at 48 kHz)
+# (`afc_benchmark.py --verify-shifter` re-measures it).
+_SHIFTER_COEFFS: Dict[int, Tuple[Tuple[float, ...], Tuple[float, ...]]] = {
+    16000: (
+        (-0.058021447309959596, -0.3967900809958727, -0.7176760053543209, -0.889976832858878, -0.9668754874717645),
+        (-0.20814312234672325, -0.5750865164441177, -0.8204003967079666, -0.9359260897493805, -0.9897607022793657),
+    ),
+    22050: (
+        (-0.06561664135346718, -0.4323115400235672, -0.7519915519151845, -0.9094499608135816, -0.9740752449573538),
+        (-0.23160122703505362, -0.6135640460853443, -0.8474444386744493, -0.9487283630262379, -0.9920918360325877),
+    ),
+    32000: (
+        (-0.05278331235951704, -0.3680488441171423, -0.6835611558896696, -0.8649509088616526, -0.9478703808062151, -0.9841246784994803),
+        (-0.19083949886827847, -0.5406137446074178, -0.7903342983203551, -0.9149999650021475, -0.9694595343530453, -0.9950867108397687),
+    ),
+    44100: (
+        (-0.05924788418535375, -0.39618277500393156, -0.7055643693197408, -0.878026495115458, -0.9554956100278439, -0.9871778519797081),
+        (-0.21043931448636036, -0.5681761059921491, -0.807077806040308, -0.9252114806418632, -0.9746972727055122, -0.9960930724610976),
+    ),
+    48000: (
+        (-0.05271451221643693, -0.35830822883922514, -0.6734316293660207, -0.8684679109454781, -0.9542861558568841, -0.9873980227290834),
+        (-0.1879880141816434, -0.5266899439518669, -0.78786480847073, -0.9212327424536491, -0.9746297963460793, -0.9962049014872877),
+    ),
+}
+
+
+@dataclass
+class FrequencyShifterConfig:
+    """Single-sideband frequency shift applied in the forward path before the limiter.
+
+    A small constant shift breaks the correlation between the near-end signal x(n)
+    and the receiver output y(n) that biases the AFC toward cancelling speech.
+    It is the decorrelation the AFC relies on; disabling it roughly doubles the
+    AFC-induced error on speech (see `afc_benchmark.py`).
+    """
+
+    shift_hz: float = 10.0
+    enabled: bool = True
+
+
+class FrequencyShifter:
+    """Low-latency SSB frequency shifter built from an IIR all-pass Hilbert pair."""
+
+    def __init__(self, sample_rate: int, cfg: FrequencyShifterConfig) -> None:
+        self.cfg = cfg
+        self._active = bool(cfg.enabled)
+        if not self._active:
+            return
+        if sample_rate not in _SHIFTER_COEFFS:
+            raise ValueError(
+                f"FrequencyShifter has no phase-splitter design for {sample_rate} Hz; "
+                f"supported: {sorted(_SHIFTER_COEFFS)}"
+            )
+        a, b = _SHIFTER_COEFFS[sample_rate]
+        self._ca = tuple(a)
+        self._cb = tuple(b)
+        self._sa = [[0.0, 0.0, 0.0, 0.0] for _ in a]   # x1, x2, y1, y2 per section
+        self._sb = [[0.0, 0.0, 0.0, 0.0] for _ in b]
+        self._q_delay = 0.0
+        self._dphi = 2.0 * math.pi * cfg.shift_hz / sample_rate
+        self._phi = 0.0
+
+    @staticmethod
+    def _cascade(x: float, coeffs: Tuple[float, ...], state: List[List[float]]) -> float:
+        for c, st in zip(coeffs, state):
+            y = c * (x - st[3]) + st[1]
+            st[1], st[0] = st[0], x
+            st[3], st[2] = st[2], y
+            x = y
+        return x
+
+    def process_sample(self, x_sample: float) -> float:
+        if not self._active:
+            return float(x_sample)
+        re = self._cascade(float(x_sample), self._ca, self._sa)
+        im = self._cascade(float(x_sample), self._cb, self._sb)
+        im, self._q_delay = self._q_delay, im
+        out = re * math.cos(self._phi) - im * math.sin(self._phi)
+        self._phi += self._dphi
+        if self._phi >= 2.0 * math.pi:
+            self._phi -= 2.0 * math.pi
+        return out
 
 
 # ---------------------------------------------------------------------------

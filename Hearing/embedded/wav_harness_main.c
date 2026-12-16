@@ -49,7 +49,12 @@ int main(int argc, char **argv) {
     fwrite(&hdr, sizeof(hdr), 1, fout);
 
     HearingAidState ha;
-    ha_init(&ha, (int)hdr.sample_rate);
+    if (ha_init(&ha, (int)hdr.sample_rate) != 0) {
+        fprintf(stderr, "Unsupported sample rate %u Hz.\n", hdr.sample_rate);
+        fclose(fin);
+        fclose(fout);
+        return 1;
+    }
 
     const int frame_len = 32;
     int16_t in_pcm[HA_MAX_FRAME_SIZE];

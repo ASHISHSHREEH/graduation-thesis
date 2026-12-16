@@ -10,7 +10,7 @@ Extends Step 2 with real-time frame-level acoustic environment classification
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -23,6 +23,8 @@ from hearing_aid_dsp import (
     AdaptiveFeedbackCanceller,
     AudiogramEqualizer,
     EQConfig,
+    FrequencyShifter,
+    FrequencyShifterConfig,
     LimiterConfig,
     MultibandWDRC,
     MultibandWDRCConfig,
@@ -43,6 +45,7 @@ class AdaptiveHearingAidConfig:
     wdrc: MultibandWDRCConfig = field(default_factory=MultibandWDRCConfig)
     eq: EQConfig = field(default_factory=EQConfig)
     limiter: LimiterConfig = field(default_factory=LimiterConfig)
+    shifter: FrequencyShifterConfig = field(default_factory=FrequencyShifterConfig)
     classifier: ClassifierConfig = field(default_factory=ClassifierConfig)
 
 
@@ -69,19 +72,7 @@ def simulate_adaptive_scene_loop(
     delay_idx = 0
 
     afc_len = max(cfg.afc.filter_length, delay_samples + int(round(0.006 * fs)))
-    afc = AdaptiveFeedbackCanceller(
-        AFCConfig(
-            sample_rate=fs,
-            filter_length=afc_len,
-            step_size=cfg.afc.step_size,
-            regularization=cfg.afc.regularization,
-            vss_speech_weight=cfg.afc.vss_speech_weight,
-            leakage=cfg.afc.leakage,
-            max_weight_norm=cfg.afc.max_weight_norm,
-            use_prewhitening=cfg.afc.use_prewhitening,
-            enabled=cfg.afc.enabled,
-        )
-    )
+    afc = AdaptiveFeedbackCanceller(replace(cfg.afc, sample_rate=fs, filter_length=afc_len))
     nr = SpectralNoiseReducer(
         NRConfig(
             sample_rate=fs,
@@ -95,6 +86,7 @@ def simulate_adaptive_scene_loop(
     wdrc = MultibandWDRC(fs, cfg.wdrc)
     eq = AudiogramEqualizer(fs, cfg.eq)
     limiter = OutputSafetyLimiter(fs, cfg.limiter)
+    shifter = FrequencyShifter(fs, cfg.shifter)
     classifier = AcousticSceneClassifier(
         ClassifierConfig(
             sample_rate=fs,
@@ -141,6 +133,7 @@ def simulate_adaptive_scene_loop(
         u = nr.process_sample(err_sample)
         u = wdrc.process_sample(u)
         u = eq.process_sample(u)
+        u = shifter.process_sample(u)
         y_out = limiter.process_sample(u)
         y[n] = y_out
 
@@ -212,7 +205,7 @@ def main(wav_path: Optional[Path] = None) -> None:
     x_all, spans = _build_multiscene_test_signal(fs, x_speech)
     cfg = AdaptiveHearingAidConfig(
         crosstalk=CrosstalkConfig(sample_rate=fs, forward_gain=1.0, feedback_gain=0.55, delay_ms=3.0),
-        afc=AFCConfig(sample_rate=fs, enabled=True, step_size=0.15, vss_speech_weight=0.10),
+        afc=AFCConfig(sample_rate=fs, enabled=True),
         nr=NRConfig(sample_rate=fs),
         classifier=ClassifierConfig(sample_rate=fs),
     )
