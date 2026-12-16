@@ -14,6 +14,9 @@ and forward path:
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -37,9 +40,44 @@ class CrosstalkConfig:
     use_soft_limiter: bool = True
 
 
+def resolve_default_input_audio(hearing_root: Path, wav_path: Optional[Path] = None) -> Path:
+    """Resolve explicit `--wav`, Japanese TUIS .m4a test clip (`audio/` or root), or fallback ARCTIC WAV."""
+    if wav_path is not None:
+        return wav_path
+    for candidate in (
+        hearing_root / "audio" / "Tokyo University of Information Sciences 3.m4a",
+        hearing_root / "Tokyo University of Information Sciences 3.m4a",
+    ):
+        if candidate.exists():
+            return candidate
+    audio_dir = hearing_root / "audio"
+    if audio_dir.exists():
+        first_local = sorted([*audio_dir.glob("*.m4a"), *audio_dir.glob("*.wav")])
+        if first_local:
+            return first_local[0]
+    return hearing_root.parent / "all" / "data" / "ABA" / "wav" / "arctic_a0001.wav"
+
+
 def load_wav_mono(path: Path) -> Tuple[int, np.ndarray]:
-    """Load a WAV file as float64 mono normalized to [-1, 1]."""
-    fs, data = wavfile.read(str(path))
+    """Load WAV (or M4A/MP3/OGG via ffmpeg/imageio_ffmpeg) as float64 mono in [-1, 1]."""
+    if path.suffix.lower() != ".wav":
+        ffmpeg_exe = shutil.which("ffmpeg")
+        if ffmpeg_exe is None:
+            import imageio_ffmpeg
+
+            ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_wav = Path(tmp_dir) / "decoded.wav"
+            subprocess.run(
+                [ffmpeg_exe, "-y", "-i", str(path), "-ac", "1", "-ar", "16000", str(tmp_wav)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+            )
+            fs, data = wavfile.read(str(tmp_wav))
+    else:
+        fs, data = wavfile.read(str(path))
+
     if np.issubdtype(data.dtype, np.integer):
         max_val = float(np.iinfo(data.dtype).max)
         audio = data.astype(np.float64) / max_val
@@ -153,9 +191,7 @@ def simulate_crosstalk_loop(x: np.ndarray, cfg: CrosstalkConfig) -> Tuple[np.nda
 
 def main(wav_path: Optional[Path] = None) -> None:
     hearing_root = Path(__file__).resolve().parent.parent
-    thesis_root = hearing_root.parent
-    default_wav = thesis_root / "all" / "data" / "ABA" / "wav" / "arctic_a0001.wav"
-    input_wav = wav_path if wav_path is not None else default_wav
+    input_wav = resolve_default_input_audio(hearing_root, wav_path)
     out_dir = hearing_root / "outputs"
     out_dir.mkdir(parents=True, exist_ok=True)
 

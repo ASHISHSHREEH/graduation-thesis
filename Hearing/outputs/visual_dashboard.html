@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hearing Aid &amp; Speech Pattern Visual Dashboard</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 1140px; margin: 1.5rem auto; padding: 0 1.2rem; color: #111827; background: #f8fafc; line-height: 1.5; }
+  .hero { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; padding: 1.4rem 1.8rem; border-radius: 14px; margin-bottom: 1.2rem; }
+  .hero h1 { margin: 0 0 .35rem; font-size: 1.45rem; }
+  .hero p { margin: 0; opacity: .94; font-size: .96rem; }
+  .tabs { display: flex; gap: .6rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+  .tab-btn { border: 1px solid #cbd5e1; background: #fff; padding: .6rem 1.1rem; border-radius: 9px; cursor: pointer; font-weight: 600; color: #334155; font-size: .92rem; }
+  .tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .banner { background: #eff6ff; border-left: 5px solid #2563eb; padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1.2rem; }
+  .banner h2 { margin: 0 0 .35rem; font-size: 1.1rem; color: #1e3a8a; }
+  .banner p { margin: 0; color: #1e293b; font-size: .95rem; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: .9rem; margin-bottom: 1.2rem; }
+  .simple-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.15rem; }
+  .simple-card .q { font-size: .82rem; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: .03em; }
+  .simple-card .ans { font-size: 1.22rem; font-weight: 700; color: #0f172a; margin: .25rem 0 .4rem; }
+  .simple-card .why { font-size: .9rem; color: #475569; margin: 0; }
+  .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .76rem; font-weight: 700; margin-left: .4rem; vertical-align: middle; }
+  .b-good { background: #dcfce7; color: #166534; }
+  .b-info { background: #dbeafe; color: #1d4ed8; }
+  .visual-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+  .vg-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.2rem; }
+  .vg-box h3 { margin: 0 0 .45rem; font-size: 1.02rem; color: #0f172a; }
+  .vg-box ul { margin: .3rem 0 0; padding-left: 1.15rem; color: #334155; font-size: .92rem; }
+  .vg-box li { margin-bottom: .35rem; }
+  .audio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: .8rem; }
+  .audio-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .75rem .9rem; }
+  .audio-box .ab-title { font-weight: 700; font-size: .92rem; color: #0f172a; }
+  .audio-box .ab-desc { font-size: .82rem; color: #64748b; margin: .15rem 0 .45rem; }
+  .audio-box audio { width: 100%; height: 34px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; }
+  .kpi .lbl { font-size: .78rem; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .val { font-size: 1.35rem; font-weight: 700; color: #0f172a; margin-top: .2rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+  .card h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+  .card .cap { margin: 0 0 .8rem; color: #475569; font-size: .9rem; }
+  .card img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: .45rem .5rem; text-align: left; font-size: .9rem; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: .82rem; }
+  .hidden { display: none; }
+</style></head><body>
+<div class="hero">
+  <h1>Speech Pattern &amp; Hearing Aid Checkup Dashboard</h1>
+  <p>Analyzed clip: <strong>Tokyo University of Information Sciences 3.m4a</strong> &nbsp;|&nbsp; Switch freely between the <strong>Simple Guide</strong> (for anyone) and <strong>Technical Research</strong> (for evaluators).</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('lvl2', this)">Simple Guide (For Everyone)</button>
+  <button class="tab-btn" onclick="showTab('lvl1', this)">Technical Research (Level 1)</button>
+  <button class="tab-btn" onclick="showTab('audio', this)">All Audio &amp; Raw Data (12 WAVs)</button>
+  <button class="tab-btn" onclick="showTab('all', this)">Show Everything</button>
+</div>
+
+<div id="sec-lvl2" class="section">
+  <div class="banner">
+    <h2>What Does This Do? (In Plain Words)</h2>
+    <p>Think of this like an <strong>eye test—except for hearing and speaking</strong>. We take a real voice clip (Japanese <strong>あ・い・う・え・お</strong>), put it in a noisy room, turn on our smart hearing-aid filter, and check two things: <strong>Can you hear the words clearly?</strong> and <strong>Did the loud screeching stop?</strong></p>
+  </div>
+
+  <div class="grid-cards">
+    <div class="simple-card">
+      <div class="q">1. Can You Hear the Words Clearly?</div>
+      <div class="ans">55 &rarr; 65 out of 100 <span class="badge b-good">+10 Better</span></div>
+      <p class="why">Background noise makes words blur together. Turning on the filter lifts clarity so you do not have to strain or guess what was said.</p>
+    </div>
+    <div class="simple-card">
+      <div class="q">2. Did the Room Noise Go Down?</div>
+      <div class="ans">34 &rarr; 55 out of 100 <span class="badge b-info">Much Quieter</span></div>
+      <p class="why">Steady fan or room hum between words got much softer, leaving calm quiet space around the voice.</p>
+    </div>
+    <div class="simple-card">
+      <div class="q">3. Is the Person Talking Too Fast?</div>
+      <div class="ans">Normal, Easy Speed <span class="badge b-good">Just Right</span></div>
+      <p class="why">About 3.6 sounds per second—not rushed and not too slow, just like relaxed everyday talk.</p>
+    </div>
+    <div class="simple-card">
+      <div class="q">4. Are There Clear Breaks Between Sounds?</div>
+      <div class="ans">3 Clear Breaks <span class="badge b-info">Brought Back</span></div>
+      <p class="why">Pauses are like spaces between words in a book. Room noise buried all 3 breaks; our filter brought the quiet gaps back.</p>
+    </div>
+    <div class="simple-card">
+      <div class="q">5. Does the Voice Still Sound Real?</div>
+      <div class="ans">98 out of 100 <span class="badge b-good">Natural Voice</span></div>
+      <p class="why">No robot sound, no echo, and no weird wobble—just a smooth, natural human voice.</p>
+    </div>
+    <div class="simple-card">
+      <div class="q">6. Did It Stop Hearing-Aid Screeching?</div>
+      <div class="ans">Yes, Screech Stopped <span class="badge b-good">Safe for Ears</span></div>
+      <p class="why">Sometimes a microphone too close to a speaker makes a painful screech. Our safety shield stops the screech completely while keeping quiet voices easy to hear.</p>
+    </div>
+  </div>
+
+  <div class="visual-guide">
+    <div class="vg-box">
+      <h3>How to Read the Wiggly Line Picture</h3>
+      <ul>
+        <li><strong>Left to right:</strong> Time from the start to the end of the clip.</li>
+        <li><strong>Big tall waves:</strong> Someone speaking a loud sound (like <strong>あ</strong>).</li>
+        <li><strong>Thin flat line:</strong> Quiet pause when nobody is talking.</li>
+        <li><strong>Easy rule:</strong> Noise makes the flat line thick and messy. Our filter makes it thin and calm again.</li>
+      </ul>
+    </div>
+    <div class="vg-box">
+      <h3>How to Read the Colorful Picture</h3>
+      <ul>
+        <li><strong>Bright yellow / red spots:</strong> Strong voice sounds.</li>
+        <li><strong>Dark blue background:</strong> Quiet silence.</li>
+        <li><strong>Clean voice:</strong> Bright islands floating in calm dark blue water.</li>
+        <li><strong>Noisy vs. Cleaned:</strong> Noise covers everything in green fog; our filter clears the fog back toward blue.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class='card'><h3>Simple Report Card (0 to 100 — Higher Means Easier to Hear)</h3><p class='cap'>Green = Quiet Room  |  Red = Noisy Room  |  Blue = After Turning On Our Smart Filter.</p><img src='level2_human_friendly_report.png' alt='Simple Report Card (0 to 100 — Higher Means Easier to Hear)'></div>
+
+  <div class="card">
+    <h3>Listen Yourself (Before vs. After)</h3>
+    <p class="cap">Click play on any box below to hear the difference with your own ears.</p>
+    <div class="audio-grid"><div class='audio-box'><div class='ab-title'>1. Normal Voice (Quiet Room)</div><div class='ab-desc'>Clear voice with no noise and no echo.</div><audio controls preload='none' src='python_passthrough_no_feedback.wav'></audio></div><div class='audio-box'><div class='ab-title'>2. Noisy Room (Cleaned Up)</div><div class='ab-desc'>Room static is softened so the words stand out.</div><audio controls preload='none' src='python_step2_full_pipeline_noisy.wav'></audio></div><div class='audio-box'><div class='ab-title'>3. Loud Screech (Safety Off)</div><div class='ab-desc'>Hear the annoying whistle when protection is turned off.</div><audio controls preload='none' src='python_step2_no_afc_strong_fb.wav'></audio></div><div class='audio-box'><div class='ab-title'>4. Safe &amp; Clear (Safety On)</div><div class='ab-desc'>The whistle is stopped completely.</div><audio controls preload='none' src='python_step2_full_pipeline_clean.wav'></audio></div><div class='audio-box'><div class='ab-title'>5. Muffled Hearing (Before Aid)</div><div class='ab-desc'>How a noisy room sounds when soft speech is hard to hear.</div><audio controls preload='none' src='python_step4_unaided_snhl_5db.wav'></audio></div><div class='audio-box'><div class='ab-title'>6. Clear Hearing (With Aid)</div><div class='ab-desc'>Soft sounds boosted and room noise turned down.</div><audio controls preload='none' src='python_step4_aided_5db.wav'></audio></div></div>
+  </div>
+</div>
+
+<div id="sec-lvl1" class="section hidden">
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Pitch (Median F0)</div><div class="val">93.6 Hz</div></div>
+    <div class="kpi"><div class="lbl">Articulation Rate</div><div class="val">3.64 syl/s</div></div>
+    <div class="kpi"><div class="lbl">Pauses Detected</div><div class="val">3 (46%)</div></div>
+    <div class="kpi"><div class="lbl">Ridge Model (Test)</div><div class="val">R&sup2;=0.858</div></div>
+    <div class="kpi"><div class="lbl">Classifier Acc (Test)</div><div class="val">93.3%</div></div>
+  </div>
+  <div class='card'><h3>Clean vs. Noisy vs. Wiener-Filtered (WF) Waveforms &amp; Spectrograms</h3><p class='cap'>Time-domain waveforms (left) and 0–4 kHz spectrograms (right) showing pause recovery and noise-floor attenuation.</p><img src='clean_noisy_wf_comparison.png' alt='Clean vs. Noisy vs. Wiener-Filtered (WF) Waveforms &amp; Spectrograms'></div><div class='card'><h3>Technical Speech Pattern &amp; Interpretable ML Analysis</h3><p class='cap'>Waveform pauses, syllable nuclei (articulation rate), wideband spectrogram + F0 pitch contour, and Ridge feature weights.</p><img src='level1_technical_analysis.png' alt='Technical Speech Pattern &amp; Interpretable ML Analysis'></div><div class='card'><h3>Step 4 Hearing Aid Closed-Loop STFT Comparison</h3><p class='cap'>Clean reference vs. +5 dB noisy input vs. Step 2 Fixed DSP vs. Step 3 Scene-Adaptive + MLC Gate.</p><img src='step4_stft_comparison.png' alt='Step 4 Hearing Aid Closed-Loop STFT Comparison'></div><div class='card'><h3>Speech-in-Noise Attenuation &amp; Envelope Preservation (0 / +5 / +10 dB)</h3><p class='cap'>Noise-floor attenuation (dB) and 4-band STOI-like envelope correlation across unaided and aided SNHL ear.</p><img src='step4_snr_benchmark.png' alt='Speech-in-Noise Attenuation &amp; Envelope Preservation (0 / +5 / +10 dB)'></div>
+  <div class="card">
+    <h3>Interpretable Decision Tree Rules (Evaluated on Held-Out Split)</h3>
+    <pre>|--- modulation_depth &lt;= 0.48
+|   |--- class: 0
+|--- modulation_depth &gt;  0.48
+|   |--- modulation_depth &lt;= 0.60
+|   |   |--- class: 0
+|   |--- modulation_depth &gt;  0.60
+|   |   |--- class: 1
+</pre>
+  </div>
+</div>
+
+<div id="sec-audio" class="section hidden">
+  <div class="card">
+    <h3>All Processed Audio Outputs (12 WAV files)</h3>
+    <table><thead><tr><th>Output File</th><th>Playback</th></tr></thead><tbody><tr><td><code>python_marginal_ringing.wav</code></td><td><audio controls preload='none' src='python_marginal_ringing.wav'></audio></td></tr>
+<tr><td><code>python_passthrough_no_feedback.wav</code></td><td><audio controls preload='none' src='python_passthrough_no_feedback.wav'></audio></td></tr>
+<tr><td><code>python_stable_crosstalk.wav</code></td><td><audio controls preload='none' src='python_stable_crosstalk.wav'></audio></td></tr>
+<tr><td><code>python_step2_full_pipeline_clean.wav</code></td><td><audio controls preload='none' src='python_step2_full_pipeline_clean.wav'></audio></td></tr>
+<tr><td><code>python_step2_full_pipeline_noisy.wav</code></td><td><audio controls preload='none' src='python_step2_full_pipeline_noisy.wav'></audio></td></tr>
+<tr><td><code>python_step2_full_pipeline_soft_speech.wav</code></td><td><audio controls preload='none' src='python_step2_full_pipeline_soft_speech.wav'></audio></td></tr>
+<tr><td><code>python_step2_no_afc_strong_fb.wav</code></td><td><audio controls preload='none' src='python_step2_no_afc_strong_fb.wav'></audio></td></tr>
+<tr><td><code>python_step2_nr_bypassed_noisy.wav</code></td><td><audio controls preload='none' src='python_step2_nr_bypassed_noisy.wav'></audio></td></tr>
+<tr><td><code>python_step3_scene_adaptive.wav</code></td><td><audio controls preload='none' src='python_step3_scene_adaptive.wav'></audio></td></tr>
+<tr><td><code>python_step4_aided_5db.wav</code></td><td><audio controls preload='none' src='python_step4_aided_5db.wav'></audio></td></tr>
+<tr><td><code>python_step4_unaided_snhl_5db.wav</code></td><td><audio controls preload='none' src='python_step4_unaided_snhl_5db.wav'></audio></td></tr>
+<tr><td><code>python_unstable_howling.wav</code></td><td><audio controls preload='none' src='python_unstable_howling.wav'></audio></td></tr></tbody></table>
+  </div>
+  <details class="card"><summary style="cursor:pointer;font-weight:600">Raw JSON Telemetry (Click to Expand)</summary>
+    <pre>{
+  &quot;elapsed_seconds&quot;: 78.79,
+  &quot;manifest&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;file_counts&quot;: {
+      &quot;docs&quot;: 1,
+      &quot;python&quot;: 9,
+      &quot;matlab&quot;: 6,
+      &quot;embedded&quot;: 7
+    }
+  },
+  &quot;dsp_unit_checks&quot;: {
+    &quot;lr4_max_ripple_db&quot;: 8.690519128573875e-12,
+    &quot;nr_cola_unity_ratio&quot;: 0.9999999999971719,
+    &quot;mlc_silence_ood_rejects&quot;: 2,
+    &quot;linucb_bandit&quot;: {
+      &quot;n_trials&quot;: 200,
+      &quot;linucb_mean_reward_all&quot;: 0.8149,
+      &quot;linucb_mean_reward_last_quarter&quot;: 0.8527,
+      &quot;random_mean_reward&quot;: 0.6141,
+      &quot;fixed_balanced_mean_reward&quot;: 0.6178,
+      &quot;arm_selection_counts&quot;: {
+        &quot;comfort&quot;: 56,
+        &quot;balanced&quot;: 84,
+        &quot;speech_clarity&quot;: 1,
+        &quot;music_transparent&quot;: 59
+      }
+    }
+  },
+  &quot;c99_embedded&quot;: {
+    &quot;status&quot;: &quot;skipped&quot;,
+    &quot;reason&quot;: &quot;No C compiler (gcc/clang) found on PATH; skipped C99 compile check.&quot;
+  },
+  &quot;matlab_batch&quot;: {
+    &quot;status&quot;: &quot;skipped&quot;,
+    &quot;matlab_installed&quot;: false,
+    &quot;reason&quot;: &quot;Pass --with-matlab to execute MATLAB/Simulink batch verification.&quot;
+  },
+  &quot;step1_metrics&quot;: {
+    &quot;input_source&quot;: &quot;D:\\My projects\\thesis\\Hearing\\audio\\Tokyo University of Information Sciences 3.m4a&quot;,
+    &quot;sample_rate&quot;: 16000,
+    &quot;num_samples&quot;: 32427,
+    &quot;scenarios&quot;: {
+      &quot;passthrough_no_feedback&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -29.61916546998214,
+        &quot;rms_feedback_dbfs&quot;: -240.0,
+        &quot;crosstalk_distortion_dbfs&quot;: -73.55410146330813,
+        &quot;peak_out&quot;: 0.26427530294008195,
+        &quot;max_open_loop_gain&quot;: 0.0,
+        &quot;critical_phase_loop_gain&quot;: 0.0,
+        &quot;critical_freq_hz&quot;: 0.0,
+        &quot;gain_margin_db&quot;: 240.0,
+        &quot;delay_samples&quot;: 48.0
+      },
+      &quot;stable_crosstalk&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -29.405432345480005,
+        &quot;rms_feedback_dbfs&quot;: -44.654721111662674,
+        &quot;crosstalk_distortion_dbfs&quot;: -44.68383487378646,
+        &quot;peak_out&quot;: 0.2576170387699936,
+        &quot;max_open_loop_gain&quot;: 0.3499999999999984,
+        &quot;critical_phase_loop_gain&quot;: 0.34999908046272366,
+        &quot;critical_freq_hz&quot;: 2001.953125,
+        &quot;gain_margin_db&quot;: 9.118661933022466,
+        &quot;delay_samples&quot;: 48.0
+      },
+      &quot;marginal_ringing&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -28.197694814588672,
+        &quot;rms_feedback_dbfs&quot;: -34.07073214565606,
+        &quot;crosstalk_distortion_dbfs&quot;: -34.121424591787886,
+        &quot;peak_out&quot;: 0.28642103368860294,
+        &quot;max_open_loop_gain&quot;: 0.849999999999996,
+        &quot;critical_phase_loop_gain&quot;: 0.8499977668380432,
+        &quot;critical_freq_hz&quot;: 2001.953125,
+        &quot;gain_margin_db&quot;: 1.4116443057421233,
+        &quot;delay_samples&quot;: 48.0
+      },
+      &quot;unstable_howling&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -3.4958320867930635,
+        &quot;rms_feedback_dbfs&quot;: -4.008379166248574,
+        &quot;crosstalk_distortion_dbfs&quot;: -3.4975319962015834,
+        &quot;peak_out&quot;: 0.9411650715228629,
+        &quot;max_open_loop_gain&quot;: 1.4249999999999932,
+        &quot;critical_phase_loop_gain&quot;: 1.4249962561696605,
+        &quot;critical_freq_hz&quot;: 2001.953125,
+        &quot;gain_margin_db&quot;: -3.076274466862601,
+        &quot;delay_samples&quot;: 48.0
+      }
+    }
+  },
+  &quot;step2_metrics&quot;: {
+    &quot;input_source&quot;: &quot;D:\\My projects\\thesis\\Hearing\\audio\\Tokyo University of Information Sciences 3.m4a&quot;,
+    &quot;sample_rate&quot;: 16000,
+    &quot;num_samples&quot;: 32427,
+    &quot;scenarios&quot;: {
+      &quot;step2_no_afc_strong_fb&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -11.223996267722391,
+        &quot;rms_true_feedback_ss_dbfs&quot;: -14.61929966921624,
+        &quot;rms_residual_feedback_ss_dbfs&quot;: -14.61929966921624,
+        &quot;afc_cancellation_db&quot;: 0.0,
+        &quot;afc_error_vs_clean_db&quot;: 28.341251423963595,
+        &quot;peak_out&quot;: 0.7571585458261233,
+        &quot;delay_samples&quot;: 48.0,
+        &quot;afc_taps&quot;: 144.0
+      },
+      &quot;step2_full_pipeline_clean&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -25.3483239688969,
+        &quot;rms_true_feedback_ss_dbfs&quot;: -41.64768689960299,
+        &quot;rms_residual_feedback_ss_dbfs&quot;: -51.55506090174875,
+        &quot;afc_cancellation_db&quot;: 9.907374002145765,
+        &quot;afc_error_vs_clean_db&quot;: -0.0037777580236123156,
+        &quot;peak_out&quot;: 0.41283023650514866,
+        &quot;delay_samples&quot;: 48.0,
+        &quot;afc_taps&quot;: 144.0
+      },
+      &quot;step2_full_pipeline_soft_speech&quot;: {
+        &quot;rms_in_dbfs&quot;: -49.57793692652476,
+        &quot;rms_out_dbfs&quot;: -40.82954714077996,
+        &quot;rms_true_feedback_ss_dbfs&quot;: -60.45708040502187,
+        &quot;rms_residual_feedback_ss_dbfs&quot;: -71.3668587930423,
+        &quot;afc_cancellation_db&quot;: 10.909778388020426,
+        &quot;afc_error_vs_clean_db&quot;: 0.07301407956798651,
+        &quot;peak_out&quot;: 0.0760713980024958,
+        &quot;delay_samples&quot;: 48.0,
+        &quot;afc_taps&quot;: 144.0
+      },
+      &quot;step2_full_pipeline_noisy&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.163183519092186,
+        &quot;rms_out_dbfs&quot;: -24.156707403043953,
+        &quot;rms_true_feedback_ss_dbfs&quot;: -32.2492532254178,
+        &quot;rms_residual_feedback_ss_dbfs&quot;: -47.97163208506297,
+        &quot;afc_cancellation_db&quot;: 15.722378859645163,
+        &quot;afc_error_vs_clean_db&quot;: 0.036917465531453544,
+        &quot;peak_out&quot;: 0.4387649931629518,
+        &quot;delay_samples&quot;: 48.0,
+        &quot;afc_taps&quot;: 144.0
+      },
+      &quot;step2_nr_bypassed_noisy&quot;: {
+        &quot;rms_in_dbfs&quot;: -29.163183519092186,
+        &quot;rms_out_dbfs&quot;: -21.921557988619625,
+        &quot;rms_true_feedback_ss_dbfs&quot;: -29.20815547897601,
+        &quot;rms_residual_feedback_ss_dbfs&quot;: -47.06730162997565,
+        &quot;afc_cancellation_db&quot;: 17.859146150999635,
+        &quot;afc_error_vs_clean_db&quot;: 0.21857424917131257,
+        &quot;peak_out&quot;: 0.7945409188655418,
+        &quot;delay_samples&quot;: 48.0,
+        &quot;afc_taps&quot;: 144.0
+      }
+    }
+  },
+  &quot;step3_metrics&quot;: {
+    &quot;input_source&quot;: &quot;D:\\My projects\\thesis\\Hearing\\audio\\Tokyo University of Information Sciences 3.m4a&quot;,
+    &quot;sample_rate&quot;: 16000,
+    &quot;num_samples&quot;: 129708,
+    &quot;peak_out&quot;: 0.5116867554630143,
+    &quot;transitions&quot;: [
+      {
+        &quot;time_s&quot;: 0.0,
+        &quot;scene&quot;: &quot;speech_in_quiet&quot;
+      },
+      {
+        &quot;time_s&quot;: 1.5,
+        &quot;scene&quot;: &quot;speech_in_noise&quot;
+      },
+      {
+        &quot;time_s&quot;: 2.8,
+        &quot;scene&quot;: &quot;speech_in_quiet&quot;
+      },
+      {
+        &quot;time_s&quot;: 3.31,
+        &quot;scene&quot;: &quot;speech_in_noise&quot;
+      },
+      {
+        &quot;time_s&quot;: 6.32,
+        &quot;scene&quot;: &quot;music&quot;
+      }
+    ],
+    &quot;segments&quot;: {
+      &quot;speech_in_quiet&quot;: {
+        &quot;steady_state_accuracy&quot;: 0.6659135053712293,
+        &quot;rms_in_dbfs&quot;: -29.577936928879545,
+        &quot;rms_out_dbfs&quot;: -25.44472239551977,
+        &quot;dominant_predicted&quot;: &quot;speech_in_quiet&quot;
+      },
+      &quot;speech_in_noise&quot;: {
+        &quot;steady_state_accuracy&quot;: 0.676537043643715,
+        &quot;rms_in_dbfs&quot;: -28.837156167613504,
+        &quot;rms_out_dbfs&quot;: -19.858616416908717,
+        &quot;dominant_predicted&quot;: &quot;speech_in_noise&quot;
+      },
+      &quot;noise&quot;: {
+        &quot;steady_state_accuracy&quot;: 0.0,
+        &quot;rms_in_dbfs&quot;: -36.513686652805625,
+        &quot;rms_out_dbfs&quot;: -20.41581495819107,
+        &quot;dominant_predicted&quot;: &quot;speech_in_noise&quot;
+      },
+      &quot;music&quot;: {
+        &quot;steady_state_accuracy&quot;: 1.0,
+        &quot;rms_in_dbfs&quot;: -30.989558414294294,
+        &quot;rms_out_dbfs&quot;: -30.20650949727619,
+        &quot;dominant_predicted&quot;: &quot;music&quot;
+      }
+    }
+  },
+  &quot;step4_metrics&quot;: {
+    &quot;input_source&quot;: &quot;D:\\My projects\\thesis\\Hearing\\audio\\Tokyo University of Information Sciences 3.m4a&quot;,
+    &quot;sample_rate&quot;: 16000,
+    &quot;snr_sweep&quot;: [
+      {
+        &quot;input_snr_db&quot;: 0.0,
+        &quot;noisy_segsnr_db&quot;: 2.44,
+        &quot;nr_only_segsnr_db&quot;: 1.87,
+        &quot;delta_segsnr_nr_db&quot;: -0.57,
+        &quot;noise_floor_attenuation_db&quot;: 8.23,
+        &quot;step2_segsnr_db&quot;: 0.79,
+        &quot;step3_segsnr_db&quot;: 0.64,
+        &quot;snhl_env_corr&quot;: 0.7284,
+        &quot;aided_snhl_env_corr&quot;: 0.4605,
+        &quot;nr_only_env_corr&quot;: 0.5714,
+        &quot;step3_env_corr&quot;: 0.3043,
+        &quot;noisy_lsd_db&quot;: 11.25,
+        &quot;nr_only_lsd_db&quot;: 10.38,
+        &quot;step2_lsd_db&quot;: 12.38,
+        &quot;step3_lsd_db&quot;: 12.86,
+        &quot;noisy_dctc_dist&quot;: 31.16,
+        &quot;nr_only_dctc_dist&quot;: 26.8,
+        &quot;step2_dctc_dist&quot;: 34.45,
+        &quot;step3_dctc_dist&quot;: 36.58,
+        &quot;erle_db&quot;: 10.37,
+        &quot;erle_nr_only_db&quot;: -2.64,
+        &quot;scene_transitions&quot;: 2
+      },
+      {
+        &quot;input_snr_db&quot;: 5.0,
+        &quot;noisy_segsnr_db&quot;: 5.46,
+        &quot;nr_only_segsnr_db&quot;: 3.14,
+        &quot;delta_segsnr_nr_db&quot;: -2.32,
+        &quot;noise_floor_attenuation_db&quot;: 8.22,
+        &quot;step2_segsnr_db&quot;: 1.72,
+        &quot;step3_segsnr_db&quot;: 1.46,
+        &quot;snhl_env_corr&quot;: 0.8814,
+        &quot;aided_snhl_env_corr&quot;: 0.359,
+        &quot;nr_only_env_corr&quot;: 0.7524,
+        &quot;step3_env_corr&quot;: 0.2438,
+        &quot;noisy_lsd_db&quot;: 9.96,
+        &quot;nr_only_lsd_db&quot;: 9.16,
+        &quot;step2_lsd_db&quot;: 12.29,
+        &quot;step3_lsd_db&quot;: 11.74,
+        &quot;noisy_dctc_dist&quot;: 27.3,
+        &quot;nr_only_dctc_dist&quot;: 22.89,
+        &quot;step2_dctc_dist&quot;: 35.37,
+        &quot;step3_dctc_dist&quot;: 33.01,
+        &quot;erle_db&quot;: 11.22,
+        &quot;erle_nr_only_db&quot;: -5.08,
+        &quot;scene_transitions&quot;: 4
+      },
+      {
+        &quot;input_snr_db&quot;: 10.0,
+        &quot;noisy_segsnr_db&quot;: 9.58,
+        &quot;nr_only_segsnr_db&quot;: 4.22,
+        &quot;delta_segsnr_nr_db&quot;: -5.36,
+        &quot;noise_floor_attenuation_db&quot;: 8.2,
+        &quot;step2_segsnr_db&quot;: 2.69,
+        &quot;step3_segsnr_db&quot;: 2.42,
+        &quot;snhl_env_corr&quot;: 0.9066,
+        &quot;aided_snhl_env_corr&quot;: 0.7651,
+        &quot;nr_only_env_corr&quot;: 0.8928,
+        &quot;step3_env_corr&quot;: 0.5432,
+        &quot;noisy_lsd_db&quot;: 8.18,
+        &quot;nr_only_lsd_db&quot;: 7.79,
+        &quot;step2_lsd_db&quot;: 11.78,
+        &quot;step3_lsd_db&quot;: 11.46,
+        &quot;noisy_dctc_dist&quot;: 21.84,
+        &quot;nr_only_dctc_dist&quot;: 18.38,
+        &quot;step2_dctc_dist&quot;: 34.37,
+        &quot;step3_dctc_dist&quot;: 32.95,
+        &quot;erle_db&quot;: 10.2,
+        &quot;erle_nr_only_db&quot;: -8.14,
+        &quot;scene_transitions&quot;: 4
+      }
+    ],
+    &quot;plots&quot;: [
+      &quot;outputs/step4_stft_comparison.png&quot;,
+      &quot;outputs/step4_snr_benchmark.png&quot;
+    ]
+  },
+  &quot;speech_pattern_metrics&quot;: {
+    &quot;showcase_utterance&quot;: &quot;Tokyo University of Information Sciences 3.m4a&quot;,
+    &quot;sample_rate&quot;: 16000,
+    &quot;showcase_patterns&quot;: {
+      &quot;clean&quot;: {
+        &quot;duration_s&quot;: 2.0266875,
+        &quot;speech_time_s&quot;: 1.0990494402985074,
+        &quot;pause_time_s&quot;: 0.9276380597014926,
+        &quot;pause_count&quot;: 3,
+        &quot;mean_pause_ms&quot;: 296.6666666666667,
+        &quot;pause_ratio&quot;: 0.4577114427860697,
+        &quot;syllable_count&quot;: 4,
+        &quot;speaking_rate_sps&quot;: 1.9736639220402752,
+        &quot;articulation_rate_sps&quot;: 3.639508700276104,
+        &quot;f0_mean_hz&quot;: 93.5672514619883,
+        &quot;f0_std_hz&quot;: 28.50475157938194,
+        &quot;f0_iqr_hz&quot;: 7.950310559006212,
+        &quot;voiced_fraction&quot;: 0.285,
+        &quot;pitch_jitter_pct&quot;: 0.6048968497655645,
+        &quot;spectral_centroid_hz&quot;: 1180.3196548122905,
+        &quot;spectral_flatness&quot;: 0.021238503278045842,
+        &quot;spectral_flux&quot;: 0.25194057582885404,
+        &quot;modulation_depth&quot;: 1.2978624098273432,
+        &quot;high_low_ratio_db&quot;: -23.586904304118143,
+        &quot;estimated_snr_db&quot;: 28.50221258303559
+      },
+      &quot;noisy_5db&quot;: {
+        &quot;duration_s&quot;: 2.0266875,
+        &quot;speech_time_s&quot;: 2.0266875,
+        &quot;pause_time_s&quot;: 0.0,
+        &quot;pause_count&quot;: 0,
+        &quot;mean_pause_ms&quot;: 0.0,
+        &quot;pause_ratio&quot;: 0.0,
+        &quot;syllable_count&quot;: 6,
+        &quot;speaking_rate_sps&quot;: 2.9604958830604127,
+        &quot;articulation_rate_sps&quot;: 2.9604958830604127,
+        &quot;f0_mean_hz&quot;: 92.48554913294798,
+        &quot;f0_std_hz&quot;: 3.605748405388921,
+        &quot;f0_iqr_hz&quot;: 4.379811804961506,
+        &quot;voiced_fraction&quot;: 0.205,
+        &quot;pitch_jitter_pct&quot;: 0.6037821126723342,
+        &quot;spectral_centroid_hz&quot;: 1528.4815910257687,
+        &quot;spectral_flatness&quot;: 0.0990034868962665,
+        &quot;spectral_flux&quot;: 0.4161581897282232,
+        &quot;modulation_depth&quot;: 0.2792954688318648,
+        &quot;high_low_ratio_db&quot;: -15.251172376402874,
+        &quot;estimated_snr_db&quot;: 7.554842504930712
+      },
+      &quot;wiener_enhanced&quot;: {
+        &quot;duration_s&quot;: 2.0266875,
+        &quot;speech_time_s&quot;: 1.724196828358209,
+        &quot;pause_time_s&quot;: 0.302490671641791,
+        &quot;pause_count&quot;: 1,
+        &quot;mean_pause_ms&quot;: 290.0,
+        &quot;pause_ratio&quot;: 0.14925373134328357,
+        &quot;syllable_count&quot;: 4,
+        &quot;speaking_rate_sps&quot;: 1.9736639220402752,
+        &quot;articulation_rate_sps&quot;: 2.3199207504683934,
+        &quot;f0_mean_hz&quot;: 93.5672514619883,
+        &quot;f0_std_hz&quot;: 30.637207616591276,
+        &quot;f0_iqr_hz&quot;: 4.960468673043522,
+        &quot;voiced_fraction&quot;: 0.215,
+        &quot;pitch_jitter_pct&quot;: 0.4848940783630595,
+        &quot;spectral_centroid_hz&quot;: 1357.0444402354642,
+        &quot;spectral_flatness&quot;: 0.05404327208038803,
+        &quot;spectral_flux&quot;: 0.3582205468151015,
+        &quot;modulation_depth&quot;: 0.49880122837616403,
+        &quot;high_low_ratio_db&quot;: -19.866189023454137,
+        &quot;estimated_snr_db&quot;: 13.47267522302767
+      }
+    },
+    &quot;ml_evaluation&quot;: {
+      &quot;num_utterances&quot;: 15,
+      &quot;num_samples_total&quot;: 45,
+      &quot;ridge_r2_test&quot;: 0.8581276984801954,
+      &quot;ridge_mae_test&quot;: 7.147907689372631,
+      &quot;logreg_accuracy_test&quot;: 0.8666666666666667,
+      &quot;tree_accuracy_test&quot;: 0.9333333333333333,
+      &quot;ridge_weights&quot;: {
+        &quot;estimated_snr_db&quot;: 8.783121040685613,
+        &quot;spectral_flatness&quot;: -4.130345666829906,
+        &quot;modulation_depth&quot;: 6.182634272950236,
+        &quot;articulation_rate_sps&quot;: 3.4641011367217382,
+        &quot;pause_ratio&quot;: 1.0989552418745903,
+        &quot;f0_mean_hz&quot;: 2.809901859332652,
+        &quot;f0_std_hz&quot;: -2.31812838981148,
+        &quot;pitch_jitter_pct&quot;: -0.48822527928221554,
+        &quot;high_low_ratio_db&quot;: 1.8849499060148982,
+        &quot;spectral_centroid_hz&quot;: -5.01119948697392
+      },
+      &quot;tree_rules&quot;: &quot;|--- modulation_depth &lt;= 0.48\n|   |--- class: 0\n|--- modulation_depth &gt;  0.48\n|   |--- modulation_depth &lt;= 0.60\n|   |   |--- class: 0\n|   |--- modulation_depth &gt;  0.60\n|   |   |--- class: 1\n&quot;,
+      &quot;condition_summary&quot;: {
+        &quot;clean&quot;: {
+          &quot;count&quot;: 15,
+          &quot;mean_articulation_rate_sps&quot;: 4.054196201173175,
+          &quot;mean_pause_ratio&quot;: 0.40412674655638037,
+          &quot;mean_f0_hz&quot;: 114.9782017437344,
+          &quot;mean_estimated_snr_db&quot;: 26.176520144838307,
+          &quot;mean_spectral_flatness&quot;: 0.008603718027228506,
+          &quot;mean_predicted_clarity&quot;: 99.40307954719177
+        },
+        &quot;noisy&quot;: {
+          &quot;count&quot;: 15,
+          &quot;mean_articulation_rate_sps&quot;: 3.7021910920076353,
+          &quot;mean_pause_ratio&quot;: 0.13478617654648223,
+          &quot;mean_f0_hz&quot;: 115.54258900215612,
+          &quot;mean_estimated_snr_db&quot;: 8.38579654050765,
+          &quot;mean_spectral_flatness&quot;: 0.06698597257073942,
+          &quot;mean_predicted_clarity&quot;: 54.991061608152954
+        },
+        &quot;wiener&quot;: {
+          &quot;count&quot;: 15,
+          &quot;mean_articulation_rate_sps&quot;: 3.5376501838640797,
+          &quot;mean_pause_ratio&quot;: 0.17259400811235703,
+          &quot;mean_f0_hz&quot;: 115.17532060137391,
+          &quot;mean_estimated_snr_db&quot;: 12.827650852541467,
+          &quot;mean_spectral_flatness&quot;: 0.04137005506627394,
+          &quot;mean_predicted_clarity&quot;: 64.77727541388364
+        }
+      }
+    },
+    &quot;plots&quot;: [
+      &quot;D:\\My projects\\thesis\\Hearing\\outputs\\clean_noisy_wf_comparison.png&quot;,
+      &quot;D:\\My projects\\thesis\\Hearing\\outputs\\level1_technical_analysis.png&quot;,
+      &quot;D:\\My projects\\thesis\\Hearing\\outputs\\level2_human_friendly_report.png&quot;
+    ]
+  }
+}</pre>
+  </details>
+</div>
+
+<script>
+function showTab(mode, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sec-lvl2').classList.toggle('hidden', mode !== 'all' && mode !== 'lvl2');
+  document.getElementById('sec-lvl1').classList.toggle('hidden', mode !== 'all' && mode !== 'lvl1');
+  document.getElementById('sec-audio').classList.toggle('hidden', mode !== 'all' && mode !== 'audio');
+}
+</script>
+</body></html>

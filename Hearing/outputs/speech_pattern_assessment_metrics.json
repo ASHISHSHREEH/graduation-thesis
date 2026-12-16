@@ -1,0 +1,127 @@
+{
+  "showcase_utterance": "Tokyo University of Information Sciences 3.m4a",
+  "sample_rate": 16000,
+  "showcase_patterns": {
+    "clean": {
+      "duration_s": 2.0266875,
+      "speech_time_s": 1.0990494402985074,
+      "pause_time_s": 0.9276380597014926,
+      "pause_count": 3,
+      "mean_pause_ms": 296.6666666666667,
+      "pause_ratio": 0.4577114427860697,
+      "syllable_count": 4,
+      "speaking_rate_sps": 1.9736639220402752,
+      "articulation_rate_sps": 3.639508700276104,
+      "f0_mean_hz": 93.5672514619883,
+      "f0_std_hz": 28.50475157938194,
+      "f0_iqr_hz": 7.950310559006212,
+      "voiced_fraction": 0.285,
+      "pitch_jitter_pct": 0.6048968497655645,
+      "spectral_centroid_hz": 1180.3196548122905,
+      "spectral_flatness": 0.021238503278045842,
+      "spectral_flux": 0.25194057582885404,
+      "modulation_depth": 1.2978624098273432,
+      "high_low_ratio_db": -23.586904304118143,
+      "estimated_snr_db": 28.50221258303559
+    },
+    "noisy_5db": {
+      "duration_s": 2.0266875,
+      "speech_time_s": 2.0266875,
+      "pause_time_s": 0.0,
+      "pause_count": 0,
+      "mean_pause_ms": 0.0,
+      "pause_ratio": 0.0,
+      "syllable_count": 6,
+      "speaking_rate_sps": 2.9604958830604127,
+      "articulation_rate_sps": 2.9604958830604127,
+      "f0_mean_hz": 92.48554913294798,
+      "f0_std_hz": 3.605748405388921,
+      "f0_iqr_hz": 4.379811804961506,
+      "voiced_fraction": 0.205,
+      "pitch_jitter_pct": 0.6037821126723342,
+      "spectral_centroid_hz": 1528.4815910257687,
+      "spectral_flatness": 0.0990034868962665,
+      "spectral_flux": 0.4161581897282232,
+      "modulation_depth": 0.2792954688318648,
+      "high_low_ratio_db": -15.251172376402874,
+      "estimated_snr_db": 7.554842504930712
+    },
+    "wiener_enhanced": {
+      "duration_s": 2.0266875,
+      "speech_time_s": 1.724196828358209,
+      "pause_time_s": 0.302490671641791,
+      "pause_count": 1,
+      "mean_pause_ms": 290.0,
+      "pause_ratio": 0.14925373134328357,
+      "syllable_count": 4,
+      "speaking_rate_sps": 1.9736639220402752,
+      "articulation_rate_sps": 2.3199207504683934,
+      "f0_mean_hz": 93.5672514619883,
+      "f0_std_hz": 30.637207616591276,
+      "f0_iqr_hz": 4.960468673043522,
+      "voiced_fraction": 0.215,
+      "pitch_jitter_pct": 0.4848940783630595,
+      "spectral_centroid_hz": 1357.0444402354642,
+      "spectral_flatness": 0.05404327208038803,
+      "spectral_flux": 0.3582205468151015,
+      "modulation_depth": 0.49880122837616403,
+      "high_low_ratio_db": -19.866189023454137,
+      "estimated_snr_db": 13.47267522302767
+    }
+  },
+  "ml_evaluation": {
+    "num_utterances": 15,
+    "num_samples_total": 45,
+    "ridge_r2_test": 0.8581276984801954,
+    "ridge_mae_test": 7.147907689372631,
+    "logreg_accuracy_test": 0.8666666666666667,
+    "tree_accuracy_test": 0.9333333333333333,
+    "ridge_weights": {
+      "estimated_snr_db": 8.783121040685613,
+      "spectral_flatness": -4.130345666829906,
+      "modulation_depth": 6.182634272950236,
+      "articulation_rate_sps": 3.4641011367217382,
+      "pause_ratio": 1.0989552418745903,
+      "f0_mean_hz": 2.809901859332652,
+      "f0_std_hz": -2.31812838981148,
+      "pitch_jitter_pct": -0.48822527928221554,
+      "high_low_ratio_db": 1.8849499060148982,
+      "spectral_centroid_hz": -5.01119948697392
+    },
+    "tree_rules": "|--- modulation_depth <= 0.48\n|   |--- class: 0\n|--- modulation_depth >  0.48\n|   |--- modulation_depth <= 0.60\n|   |   |--- class: 0\n|   |--- modulation_depth >  0.60\n|   |   |--- class: 1\n",
+    "condition_summary": {
+      "clean": {
+        "count": 15,
+        "mean_articulation_rate_sps": 4.054196201173175,
+        "mean_pause_ratio": 0.40412674655638037,
+        "mean_f0_hz": 114.9782017437344,
+        "mean_estimated_snr_db": 26.176520144838307,
+        "mean_spectral_flatness": 0.008603718027228506,
+        "mean_predicted_clarity": 99.40307954719177
+      },
+      "noisy": {
+        "count": 15,
+        "mean_articulation_rate_sps": 3.7021910920076353,
+        "mean_pause_ratio": 0.13478617654648223,
+        "mean_f0_hz": 115.54258900215612,
+        "mean_estimated_snr_db": 8.38579654050765,
+        "mean_spectral_flatness": 0.06698597257073942,
+        "mean_predicted_clarity": 54.991061608152954
+      },
+      "wiener": {
+        "count": 15,
+        "mean_articulation_rate_sps": 3.5376501838640797,
+        "mean_pause_ratio": 0.17259400811235703,
+        "mean_f0_hz": 115.17532060137391,
+        "mean_estimated_snr_db": 12.827650852541467,
+        "mean_spectral_flatness": 0.04137005506627394,
+        "mean_predicted_clarity": 64.77727541388364
+      }
+    }
+  },
+  "plots": [
+    "D:\\My projects\\thesis\\Hearing\\outputs\\clean_noisy_wf_comparison.png",
+    "D:\\My projects\\thesis\\Hearing\\outputs\\level1_technical_analysis.png",
+    "D:\\My projects\\thesis\\Hearing\\outputs\\level2_human_friendly_report.png"
+  ]
+}

@@ -17,7 +17,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from scipy import signal
 
-from baseline_crosstalk import CrosstalkConfig, load_wav_mono, save_wav_mono
+from baseline_crosstalk import CrosstalkConfig, load_wav_mono, resolve_default_input_audio, save_wav_mono
 from hearing_aid_dsp import (
     AFCConfig,
     AdaptiveFeedbackCanceller,
@@ -183,16 +183,20 @@ def _build_multiscene_test_signal(fs: int, speech_seg: np.ndarray) -> Tuple[np.n
 
 def main(wav_path: Optional[Path] = None) -> None:
     hearing_root = Path(__file__).resolve().parent.parent
-    thesis_root = hearing_root.parent
-    default_wav = thesis_root / "all" / "data" / "ABA" / "wav" / "arctic_a0001.wav"
-    input_wav = wav_path if wav_path is not None else default_wav
+    input_wav = resolve_default_input_audio(hearing_root, wav_path)
     out_dir = hearing_root / "outputs"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if input_wav.exists():
         fs_orig, x_orig = load_wav_mono(input_wav)
         fs = 16000
-        x_speech = signal.resample_poly(x_orig, fs, fs_orig)
+        if fs_orig != fs:
+            from math import gcd
+
+            g = gcd(fs, fs_orig)
+            x_speech = signal.resample_poly(x_orig, fs // g, fs_orig // g)
+        else:
+            x_speech = x_orig
         source_label = str(input_wav)
     else:
         fs = 16000

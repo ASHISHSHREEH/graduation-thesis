@@ -44,11 +44,14 @@ Hearing/
 Requires Python 3.11+ (`watchdog.py` auto-installs `numpy` and `scipy` if missing):
 
 ```powershell
-# Run everything in one command (manifest + DSP/MLC/LinUCB checks + Steps 1-4 + C99/MATLAB checks)
+# Run everything and automatically open the two-level visual dashboard (figures + audio players)
 python watchdog.py
 
-# Optional: launch a local browser dashboard to audition all generated WAV outputs, STFT plots & metrics
-python watchdog.py --serve
+# Re-open the visual dashboard immediately from existing outputs/ without re-running simulations
+python watchdog.py --serve-only
+
+# Headless / CI mode (saves outputs/visual_dashboard.html & PNGs without starting a local server)
+python watchdog.py --no-serve
 
 # Or run individual steps directly:
 python python/baseline_crosstalk.py
@@ -59,7 +62,7 @@ python python/bandit_fitting.py
 python python/realtime_headset.py --mode adaptive   # requires: pip install sounddevice
 ```
 
-By default, all scripts load speech from `../all/data/ABA/wav/arctic_a0001.wav` (or generate a synthetic test signal if not found), run stability/denoising/compression/classification scenarios, print telemetry metrics, and write processed `.wav` files and `.json` metrics to `outputs/`.
+By default, all scripts load the Japanese five-vowel recording [audio/Tokyo University of Information Sciences 3.m4a](audio/Tokyo%20University%20of%20Information%20Sciences%203.m4a) (`あ・い・う・え・お`, decoded automatically via `imageio-ffmpeg`, falling back to `../all/data/ABA/wav/arctic_a0001.wav` if absent), run stability/denoising/compression/classification scenarios, print telemetry metrics, and write processed `.wav` files, `.png` plots, `visual_dashboard.html`, and `.json` metrics to `outputs/`.
 
 ### 2. MATLAB & Simulink (Run in MATLAB / MATLAB Online)
 1. Open MATLAB and change directory to `Hearing/matlab`.

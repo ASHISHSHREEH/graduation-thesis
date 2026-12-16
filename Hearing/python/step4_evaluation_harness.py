@@ -25,7 +25,7 @@ import numpy as np
 from scipy import signal
 from scipy.fft import dct
 
-from baseline_crosstalk import CrosstalkConfig, load_wav_mono, save_wav_mono
+from baseline_crosstalk import CrosstalkConfig, load_wav_mono, resolve_default_input_audio, save_wav_mono
 from hearing_aid_dsp import AFCConfig, EQConfig, LinkwitzRiley4Crossover, MultibandWDRCConfig, NRConfig, WDRCBandConfig
 from hearing_aid_pipeline import HearingAidConfig, simulate_hearing_aid_loop
 from step3_adaptive_scene_pipeline import AdaptiveHearingAidConfig, simulate_adaptive_scene_loop
@@ -250,9 +250,7 @@ def save_snr_benchmark_plot(out_png: Path, results: List[Dict[str, float]]) -> N
 
 def main(wav_path: Path | None = None) -> Dict[str, object]:
     hearing_root = Path(__file__).resolve().parent.parent
-    thesis_root = hearing_root.parent
-    default_wav = thesis_root / "all" / "data" / "ABA" / "wav" / "arctic_a0001.wav"
-    input_wav = wav_path if wav_path is not None else default_wav
+    input_wav = resolve_default_input_audio(hearing_root, wav_path)
     out_dir = hearing_root / "outputs"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -272,8 +270,8 @@ def main(wav_path: Path | None = None) -> Dict[str, object]:
         clean = 0.22 * np.sin(2.0 * np.pi * 220.0 * t) + 0.14 * np.sin(2.0 * np.pi * 660.0 * t)
         source_label = "synthetic_speech"
 
-    # Trim to 1.8 s @ 16 kHz and prepend 0.35 s silence so ambient noise precedes speech
-    max_len = int(1.8 * fs)
+    # Trim to 2.2 s @ 16 kHz and prepend 0.35 s silence so ambient noise precedes speech
+    max_len = int(2.2 * fs)
     if len(clean) > max_len:
         clean = clean[:max_len]
     lead_samples = int(0.35 * fs)

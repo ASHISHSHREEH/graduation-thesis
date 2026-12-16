@@ -1,55 +1,55 @@
 {
-  "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
-  "sample_rate": 44100,
-  "num_samples": 141120,
+  "input_source": "D:\\My projects\\thesis\\Hearing\\audio\\Tokyo University of Information Sciences 3.m4a",
+  "sample_rate": 16000,
+  "num_samples": 32427,
   "scenarios": {
     "passthrough_no_feedback": {
-      "rms_in_dbfs": -16.773640621998712,
-      "rms_out_dbfs": -17.619194453395647,
+      "rms_in_dbfs": -29.577936928879545,
+      "rms_out_dbfs": -29.61916546998214,
       "rms_feedback_dbfs": -240.0,
-      "crosstalk_distortion_dbfs": -35.14265192639602,
-      "peak_out": 0.7121070375010262,
+      "crosstalk_distortion_dbfs": -73.55410146330813,
+      "peak_out": 0.26427530294008195,
       "max_open_loop_gain": 0.0,
       "critical_phase_loop_gain": 0.0,
       "critical_freq_hz": 0.0,
       "gain_margin_db": 240.0,
-      "delay_samples": 132.0
+      "delay_samples": 48.0
     },
     "stable_crosstalk": {
-      "rms_in_dbfs": -16.773640621998712,
-      "rms_out_dbfs": -17.525705696048846,
-      "rms_feedback_dbfs": -39.48414497516643,
-      "crosstalk_distortion_dbfs": -33.988004550573415,
-      "peak_out": 0.7279765136485611,
-      "max_open_loop_gain": 0.349999999999834,
-      "critical_phase_loop_gain": 0.34999955100388097,
-      "critical_freq_hz": 1997.20458984375,
-      "gain_margin_db": 9.118650255660885,
-      "delay_samples": 132.0
+      "rms_in_dbfs": -29.577936928879545,
+      "rms_out_dbfs": -29.405432345480005,
+      "rms_feedback_dbfs": -44.654721111662674,
+      "crosstalk_distortion_dbfs": -44.68383487378646,
+      "peak_out": 0.2576170387699936,
+      "max_open_loop_gain": 0.3499999999999984,
+      "critical_phase_loop_gain": 0.34999908046272366,
+      "critical_freq_hz": 2001.953125,
+      "gain_margin_db": 9.118661933022466,
+      "delay_samples": 48.0
     },
     "marginal_ringing": {
-      "rms_in_dbfs": -16.773640621998712,
-      "rms_out_dbfs": -17.252838003560047,
-      "rms_feedback_dbfs": -30.148394758933627,
-      "crosstalk_distortion_dbfs": -29.508417086101353,
-      "peak_out": 0.783289594089068,
-      "max_open_loop_gain": 0.8499999999995969,
-      "critical_phase_loop_gain": 0.8499989095808539,
-      "critical_freq_hz": 1997.20458984375,
-      "gain_margin_db": 1.4116326283805423,
-      "delay_samples": 132.0
+      "rms_in_dbfs": -29.577936928879545,
+      "rms_out_dbfs": -28.197694814588672,
+      "rms_feedback_dbfs": -34.07073214565606,
+      "crosstalk_distortion_dbfs": -34.121424591787886,
+      "peak_out": 0.28642103368860294,
+      "max_open_loop_gain": 0.849999999999996,
+      "critical_phase_loop_gain": 0.8499977668380432,
+      "critical_freq_hz": 2001.953125,
+      "gain_margin_db": 1.4116443057421233,
+      "delay_samples": 48.0
     },
     "unstable_howling": {
-      "rms_in_dbfs": -16.773640621998712,
-      "rms_out_dbfs": -3.7725265892074744,
-      "rms_feedback_dbfs": -4.533415512936451,
-      "crosstalk_distortion_dbfs": -3.943301024429526,
-      "peak_out": 0.9854222119989576,
-      "max_open_loop_gain": 1.424999999999324,
-      "critical_phase_loop_gain": 1.4249981719443725,
-      "critical_freq_hz": 1997.20458984375,
-      "gain_margin_db": -3.0762861442241816,
-      "delay_samples": 132.0
+      "rms_in_dbfs": -29.577936928879545,
+      "rms_out_dbfs": -3.4958320867930635,
+      "rms_feedback_dbfs": -4.008379166248574,
+      "crosstalk_distortion_dbfs": -3.4975319962015834,
+      "peak_out": 0.9411650715228629,
+      "max_open_loop_gain": 1.4249999999999932,
+      "critical_phase_loop_gain": 1.4249962561696605,
+      "critical_freq_hz": 2001.953125,
+      "gain_margin_db": -3.076274466862601,
+      "delay_samples": 48.0
     }
   }
 }
