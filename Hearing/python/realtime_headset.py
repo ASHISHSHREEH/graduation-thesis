@@ -21,6 +21,8 @@ from hearing_aid_dsp import (
     AdaptiveFeedbackCanceller,
     AudiogramEqualizer,
     EQConfig,
+    FrequencyShifter,
+    FrequencyShifterConfig,
     LimiterConfig,
     MultibandWDRC,
     MultibandWDRCConfig,
@@ -56,6 +58,7 @@ def run_live_headset(
     wdrc = MultibandWDRC(sample_rate, MultibandWDRCConfig())
     eq = AudiogramEqualizer(sample_rate, EQConfig())
     limiter = OutputSafetyLimiter(sample_rate, LimiterConfig())
+    shifter = FrequencyShifter(sample_rate, FrequencyShifterConfig(enabled=enable_afc))  # AFC decorrelation
     classifier = AcousticSceneClassifier(ClassifierConfig(sample_rate=sample_rate))
 
     state = {"frames": 0, "last_print": time.monotonic()}
@@ -87,6 +90,7 @@ def run_live_headset(
             u = nr.process_sample(e)
             u = wdrc.process_sample(u)
             u = eq.process_sample(u)
+            u = shifter.process_sample(u)
             y_out = limiter.process_sample(u)
             y[n] = y_out
             afc.push_output(y_out)

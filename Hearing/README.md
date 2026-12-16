@@ -27,7 +27,8 @@ Hearing/
 │   └── deploy_raspberry_pi_codegen.m           # MATLAB Coder C generation & Raspberry Pi target setup
 ├── python/
 │   ├── baseline_crosstalk.py                   # Runnable Python mirror of Step 1 crosstalk loop
-│   ├── hearing_aid_dsp.py                      # Step 2 DSP blocks (AFC, NR, LR4, WDRC, EQ, Limiter)
+│   ├── hearing_aid_dsp.py                      # Step 2 DSP blocks (AFC, freq. shifter, NR, LR4, WDRC, EQ, Limiter)
+│   ├── afc_benchmark.py                        # AFC usable-gain ablation, determinism & shifter checks
 │   ├── hearing_aid_pipeline.py                 # Runnable Python mirror of full Step 2 pipeline
 │   ├── scene_classifier.py                     # Acoustic scene classifier + DCTC + VATA MLC gate
 │   ├── step3_adaptive_scene_pipeline.py        # Runnable Step 3 scene-adaptive closed-loop simulation

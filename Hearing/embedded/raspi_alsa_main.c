@@ -75,7 +75,12 @@ int main(int argc, char **argv) {
     }
 
     HearingAidState ha;
-    ha_init(&ha, (int)fs);
+    if (ha_init(&ha, (int)fs) != 0) {
+        fprintf(stderr, "Unsupported sample rate %u Hz.\n", fs);
+        snd_pcm_close(cap_pcm);
+        snd_pcm_close(play_pcm);
+        return 1;
+    }
     HaSceneClass last_scene = ha.current_scene;
 
     int16_t pcm_in[HA_MAX_FRAME_SIZE];
