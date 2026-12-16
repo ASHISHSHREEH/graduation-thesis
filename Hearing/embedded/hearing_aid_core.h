@@ -1,0 +1,122 @@
+/**
+ * @file hearing_aid_core.h
+ * @brief Fixed-memory, real-time C99 hearing-aid DSP kernel for embedded ARM/Raspberry Pi.
+ *
+ * Implements closed-loop-ready hearing aid processing with zero heap allocation:
+ *   1. Adaptive Feedback Cancellation (PEM-VSS-NLMS)
+ *   2. Frame-level Acoustic Scene Classification (speech_quiet / speech_noise / noise / music)
+ *   3. 4-Band Phase-Compensated Linkwitz-Riley (LR4) Crossover
+ *   4. Per-Band Soft-Knee Wide Dynamic Range Compression (WDRC)
+ *   5. 4-Band Audiogram Parametric Equalizer
+ *   6. Fast-Attack AGCo Output Safety Limiter
+ */
+
+#ifndef HEARING_AID_CORE_H
+#define HEARING_AID_CORE_H
+
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define HA_MAX_FRAME_SIZE 128
+#define HA_AFC_TAPS       144
+#define HA_NUM_BANDS      4
+#define HA_EQ_BANDS       4
+
+typedef enum {
+    HA_SCENE_SPEECH_QUIET = 0,
+    HA_SCENE_SPEECH_NOISE = 1,
+    HA_SCENE_NOISE        = 2,
+    HA_SCENE_MUSIC        = 3
+} HaSceneClass;
+
+typedef struct {
+    float b0, b1, b2;
+    float a1, a2;
+    float z1, z2;
+} HaBiquad;
+
+typedef struct {
+    HaBiquad s[2]; /* 4th-order LR4 = cascade of two 2nd-order Butterworth sections */
+} HaLR4Section;
+
+typedef struct {
+    float threshold_dbfs;
+    float ratio;
+    float base_ratio;
+    float knee_db;
+    float makeup_gain_db;
+    float base_makeup_db;
+    float alpha_attack;
+    float alpha_release;
+    float base_release_ms;
+    float env;
+} HaWDRCBand;
+
+typedef struct {
+    int sample_rate;
+    int enabled;
+
+    /* 1. PEM-VSS-NLMS Adaptive Feedback Cancellation */
+    int   afc_enabled;
+    float afc_w[HA_AFC_TAPS];
+    float afc_y_hist[HA_AFC_TAPS];
+    float afc_yw_hist[HA_AFC_TAPS];
+    float afc_step_size;
+    float afc_vss_weight;
+    float afc_leakage;
+    float afc_e_pwr;
+    float pw_c1, pw_c2;
+    float pw_e1, pw_e2;
+    float pw_y1, pw_y2;
+
+    /* 2. 4-band phase-compensated LR4 crossover */
+    HaLR4Section lp1, hp1, lp2, hp2, lp3, hp3;
+    HaBiquad     ap1, ap3;
+
+    /* 3. Per-band WDRC */
+    HaWDRCBand wdrc[HA_NUM_BANDS];
+
+    /* 4. Audiogram EQ */
+    HaBiquad eq[HA_EQ_BANDS];
+
+    /* 5. Output safety limiter (AGCo) */
+    float lim_ceiling_dbfs;
+    float lim_ratio;
+    float lim_alpha_a;
+    float lim_alpha_r;
+    float lim_env;
+
+    /* 6. Lightweight frame-level Scene Classifier */
+    int          scene_adaptive_enabled;
+    HaSceneClass current_scene;
+    HaSceneClass candidate_scene;
+    int          candidate_streak;
+    float        env_hist[32];
+    int          env_ptr;
+    int          env_count;
+    float        noise_floor_pwr;
+    float        scene_scores[4];
+    float        prev_sample;
+    int          frame_counter;
+} HearingAidState;
+
+/** Initialize all filters, WDRC bands, EQ, limiter, AFC, and scene classifier. */
+void ha_init(HearingAidState *st, int sample_rate);
+
+/** Process one audio frame of `num_samples` (`num_samples <= HA_MAX_FRAME_SIZE`). */
+void ha_process_frame(HearingAidState *st, const float *in_frame, float *out_frame, int num_samples);
+
+/** Apply a scene-specific DSP parameter profile (WDRC release/ratio + EQ tilt). */
+void ha_apply_scene_profile(HearingAidState *st, HaSceneClass scene);
+
+/** Return human-readable string for a scene class enum. */
+const char *ha_scene_name(HaSceneClass scene);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* HEARING_AID_CORE_H */

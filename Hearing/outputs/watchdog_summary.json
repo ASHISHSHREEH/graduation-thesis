@@ -1,0 +1,288 @@
+{
+  "elapsed_seconds": 182.74,
+  "manifest": {
+    "status": "ok",
+    "file_counts": {
+      "docs": 1,
+      "python": 8,
+      "matlab": 6,
+      "embedded": 7
+    }
+  },
+  "dsp_unit_checks": {
+    "lr4_max_ripple_db": 8.690519128573875e-12,
+    "nr_cola_unity_ratio": 0.9999999999971719,
+    "mlc_silence_ood_rejects": 2,
+    "linucb_bandit": {
+      "n_trials": 200,
+      "linucb_mean_reward_all": 0.8149,
+      "linucb_mean_reward_last_quarter": 0.8527,
+      "random_mean_reward": 0.6141,
+      "fixed_balanced_mean_reward": 0.6178,
+      "arm_selection_counts": {
+        "comfort": 56,
+        "balanced": 84,
+        "speech_clarity": 1,
+        "music_transparent": 59
+      }
+    }
+  },
+  "c99_embedded": {
+    "status": "skipped",
+    "reason": "No C compiler (gcc/clang) found on PATH; skipped C99 compile check."
+  },
+  "matlab_batch": {
+    "status": "skipped",
+    "matlab_installed": false,
+    "reason": "Pass --with-matlab to execute MATLAB/Simulink batch verification."
+  },
+  "step1_metrics": {
+    "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
+    "sample_rate": 44100,
+    "num_samples": 141120,
+    "scenarios": {
+      "passthrough_no_feedback": {
+        "rms_in_dbfs": -16.773640621998712,
+        "rms_out_dbfs": -17.619194453395647,
+        "rms_feedback_dbfs": -240.0,
+        "crosstalk_distortion_dbfs": -35.14265192639602,
+        "peak_out": 0.7121070375010262,
+        "max_open_loop_gain": 0.0,
+        "critical_phase_loop_gain": 0.0,
+        "critical_freq_hz": 0.0,
+        "gain_margin_db": 240.0,
+        "delay_samples": 132.0
+      },
+      "stable_crosstalk": {
+        "rms_in_dbfs": -16.773640621998712,
+        "rms_out_dbfs": -17.525705696048846,
+        "rms_feedback_dbfs": -39.48414497516643,
+        "crosstalk_distortion_dbfs": -33.988004550573415,
+        "peak_out": 0.7279765136485611,
+        "max_open_loop_gain": 0.349999999999834,
+        "critical_phase_loop_gain": 0.34999955100388097,
+        "critical_freq_hz": 1997.20458984375,
+        "gain_margin_db": 9.118650255660885,
+        "delay_samples": 132.0
+      },
+      "marginal_ringing": {
+        "rms_in_dbfs": -16.773640621998712,
+        "rms_out_dbfs": -17.252838003560047,
+        "rms_feedback_dbfs": -30.148394758933627,
+        "crosstalk_distortion_dbfs": -29.508417086101353,
+        "peak_out": 0.783289594089068,
+        "max_open_loop_gain": 0.8499999999995969,
+        "critical_phase_loop_gain": 0.8499989095808539,
+        "critical_freq_hz": 1997.20458984375,
+        "gain_margin_db": 1.4116326283805423,
+        "delay_samples": 132.0
+      },
+      "unstable_howling": {
+        "rms_in_dbfs": -16.773640621998712,
+        "rms_out_dbfs": -3.7725265892074744,
+        "rms_feedback_dbfs": -4.533415512936451,
+        "crosstalk_distortion_dbfs": -3.943301024429526,
+        "peak_out": 0.9854222119989576,
+        "max_open_loop_gain": 1.424999999999324,
+        "critical_phase_loop_gain": 1.4249981719443725,
+        "critical_freq_hz": 1997.20458984375,
+        "gain_margin_db": -3.0762861442241816,
+        "delay_samples": 132.0
+      }
+    }
+  },
+  "step2_metrics": {
+    "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
+    "sample_rate": 44100,
+    "num_samples": 141120,
+    "scenarios": {
+      "step2_no_afc_strong_fb": {
+        "rms_in_dbfs": -16.773640621998712,
+        "rms_out_dbfs": -9.957497605923642,
+        "rms_true_feedback_ss_dbfs": -13.607497473957256,
+        "rms_residual_feedback_ss_dbfs": -13.607497473957256,
+        "afc_cancellation_db": 0.0,
+        "afc_error_vs_clean_db": 11.22071992780513,
+        "peak_out": 0.9688010257441396,
+        "delay_samples": 132.0,
+        "afc_taps": 397.0
+      },
+      "step2_full_pipeline_clean": {
+        "rms_in_dbfs": -16.773640621998712,
+        "rms_out_dbfs": -19.11915470608929,
+        "rms_true_feedback_ss_dbfs": -30.152398638918502,
+        "rms_residual_feedback_ss_dbfs": -32.12935841971226,
+        "afc_cancellation_db": 1.9769597807937587,
+        "afc_error_vs_clean_db": -0.5973529470935531,
+        "peak_out": 0.8527703413963095,
+        "delay_samples": 132.0,
+        "afc_taps": 397.0
+      },
+      "step2_full_pipeline_soft_speech": {
+        "rms_in_dbfs": -36.77364062145952,
+        "rms_out_dbfs": -32.629633956293844,
+        "rms_true_feedback_ss_dbfs": -46.285717819073,
+        "rms_residual_feedback_ss_dbfs": -51.10203901554128,
+        "afc_cancellation_db": 4.816321196468273,
+        "afc_error_vs_clean_db": -0.8010356482369969,
+        "peak_out": 0.32764512514689836,
+        "delay_samples": 132.0,
+        "afc_taps": 397.0
+      },
+      "step2_full_pipeline_noisy": {
+        "rms_in_dbfs": -16.366520256259143,
+        "rms_out_dbfs": -16.6238022488097,
+        "rms_true_feedback_ss_dbfs": -22.99553090436052,
+        "rms_residual_feedback_ss_dbfs": -34.570896037483806,
+        "afc_cancellation_db": 11.575365133123292,
+        "afc_error_vs_clean_db": -0.1240602988027187,
+        "peak_out": 0.7846731146001671,
+        "delay_samples": 132.0,
+        "afc_taps": 397.0
+      },
+      "step2_nr_bypassed_noisy": {
+        "rms_in_dbfs": -16.366520256259143,
+        "rms_out_dbfs": -15.270111872132334,
+        "rms_true_feedback_ss_dbfs": -21.209014450527892,
+        "rms_residual_feedback_ss_dbfs": -24.394059015824567,
+        "afc_cancellation_db": 3.1850445652966695,
+        "afc_error_vs_clean_db": 1.7266357216762118,
+        "peak_out": 0.8800245786556019,
+        "delay_samples": 132.0,
+        "afc_taps": 397.0
+      }
+    }
+  },
+  "step3_metrics": {
+    "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
+    "sample_rate": 16000,
+    "num_samples": 204800,
+    "peak_out": 0.8055007467787607,
+    "transitions": [
+      {
+        "time_s": 0.0,
+        "scene": "speech_in_quiet"
+      },
+      {
+        "time_s": 3.96,
+        "scene": "speech_in_noise"
+      },
+      {
+        "time_s": 7.45,
+        "scene": "noise"
+      },
+      {
+        "time_s": 9.84,
+        "scene": "music"
+      }
+    ],
+    "segments": {
+      "speech_in_quiet": {
+        "steady_state_accuracy": 1.0,
+        "rms_in_dbfs": -16.77627253104532,
+        "rms_out_dbfs": -19.56865911871389,
+        "dominant_predicted": "speech_in_quiet"
+      },
+      "speech_in_noise": {
+        "steady_state_accuracy": 0.8872954545454546,
+        "rms_in_dbfs": -15.964604276577631,
+        "rms_out_dbfs": -13.922580355008789,
+        "dominant_predicted": "speech_in_noise"
+      },
+      "noise": {
+        "steady_state_accuracy": 0.7818409090909091,
+        "rms_in_dbfs": -23.71202225541974,
+        "rms_out_dbfs": -17.254171870678814,
+        "dominant_predicted": "noise"
+      },
+      "music": {
+        "steady_state_accuracy": 1.0,
+        "rms_in_dbfs": -18.18789401669737,
+        "rms_out_dbfs": -22.161764214873326,
+        "dominant_predicted": "music"
+      }
+    }
+  },
+  "step4_metrics": {
+    "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
+    "sample_rate": 16000,
+    "snr_sweep": [
+      {
+        "input_snr_db": 0.0,
+        "noisy_segsnr_db": -1.65,
+        "nr_only_segsnr_db": -1.46,
+        "delta_segsnr_nr_db": 0.19,
+        "noise_floor_attenuation_db": 8.31,
+        "step2_segsnr_db": -2.06,
+        "step3_segsnr_db": -1.6,
+        "snhl_env_corr": 0.6599,
+        "aided_snhl_env_corr": 0.4936,
+        "nr_only_env_corr": 0.4434,
+        "step3_env_corr": 0.3367,
+        "noisy_lsd_db": 16.28,
+        "nr_only_lsd_db": 14.78,
+        "step2_lsd_db": 17.91,
+        "step3_lsd_db": 16.82,
+        "noisy_dctc_dist": 48.45,
+        "nr_only_dctc_dist": 42.02,
+        "step2_dctc_dist": 53.59,
+        "step3_dctc_dist": 49.53,
+        "erle_db": 3.46,
+        "erle_nr_only_db": -3.45,
+        "scene_transitions": 3
+      },
+      {
+        "input_snr_db": 5.0,
+        "noisy_segsnr_db": 0.66,
+        "nr_only_segsnr_db": 0.3,
+        "delta_segsnr_nr_db": -0.36,
+        "noise_floor_attenuation_db": 8.25,
+        "step2_segsnr_db": -1.66,
+        "step3_segsnr_db": -1.74,
+        "snhl_env_corr": 0.8054,
+        "aided_snhl_env_corr": 0.6353,
+        "nr_only_env_corr": 0.6107,
+        "step3_env_corr": 0.4392,
+        "noisy_lsd_db": 15.04,
+        "nr_only_lsd_db": 13.48,
+        "step2_lsd_db": 18.4,
+        "step3_lsd_db": 16.81,
+        "noisy_dctc_dist": 44.47,
+        "nr_only_dctc_dist": 37.77,
+        "step2_dctc_dist": 56.25,
+        "step3_dctc_dist": 50.01,
+        "erle_db": 4.66,
+        "erle_nr_only_db": -6.49,
+        "scene_transitions": 3
+      },
+      {
+        "input_snr_db": 10.0,
+        "noisy_segsnr_db": 4.51,
+        "nr_only_segsnr_db": 2.16,
+        "delta_segsnr_nr_db": -2.35,
+        "noise_floor_attenuation_db": 8.23,
+        "step2_segsnr_db": -0.8,
+        "step3_segsnr_db": -1.55,
+        "snhl_env_corr": 0.8489,
+        "aided_snhl_env_corr": 0.7027,
+        "nr_only_env_corr": 0.7947,
+        "step3_env_corr": 0.596,
+        "noisy_lsd_db": 12.9,
+        "nr_only_lsd_db": 12.42,
+        "step2_lsd_db": 18.5,
+        "step3_lsd_db": 16.62,
+        "noisy_dctc_dist": 37.31,
+        "nr_only_dctc_dist": 34.1,
+        "step2_dctc_dist": 57.1,
+        "step3_dctc_dist": 50.15,
+        "erle_db": 3.01,
+        "erle_nr_only_db": -11.14,
+        "scene_transitions": 3
+      }
+    ],
+    "plots": [
+      "outputs/step4_stft_comparison.png",
+      "outputs/step4_snr_benchmark.png"
+    ]
+  }
+}

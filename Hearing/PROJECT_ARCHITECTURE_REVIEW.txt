@@ -1,0 +1,119 @@
+================================================================================
+PROJECT ARCHITECTURE REVIEW
+Location: D:\My projects\thesis
+Reviewed: 2026-11-25
+================================================================================
+
+SUMMARY
+-------
+This directory holds TWO unrelated projects (plus shared data and several
+duplicate/old copies). The folder is named "Hearing", but the actual thesis
+core is the pronunciation-evaluation system under `new/`.
+
+  FOLDER                 WHAT IT IS                                   STATUS
+  ---------------------  -------------------------------------------  -----------------
+  new/                   Pronunciation eval system v3 (発音スコープ)   Main thesis, modular
+  final/                 Earlier/flatter copy of the SAME system      Superseded by new/
+  Hearing/               Hearing-aid DSP simulation (MATLAB + Python) Separate side-project
+  all/                   Shared assets: ARCTIC dataset, PDFs, notebooks  Data + scratch
+  new/, "donloaded sound/"  Raw audio (hiragana mp3s, downloads)      Inputs
+
+GIT STATE (IMPORTANT)
+---------------------
+Only `.gitignore` and two notebooks are committed (now deleted in the working
+tree). Everything above is UNTRACKED. None of the real code is committed yet.
+The single commit is "Week 1 STFT exploration."
+  -> Risk: a year of work is unversioned. One disk failure loses it.
+
+
+================================================================================
+PROJECT A -- PRONUNCIATION EVALUATION  (new/ , the thesis core)
+================================================================================
+
+GOAL
+  Score how well a hearing-impaired learner pronounces the 5 Japanese vowels
+  (a/i/u/e/o), with planned visual mouth-shape feedback.
+  Pipeline: STFT -> mel -> MFCC + delta -> 2D CNN, FastAPI backend, browser UI.
+
+ARCHITECTURE (clean layered design)
+
+  watchdog.py  -> installs deps, trains if needed, launches uvicorn + browser
+  app.py       -> FastAPI; in-memory PCM-WAV upload, no ffmpeg / temp files
+    |__ core/pipeline.analyze(Utterance) -> UtteranceResult   [task-type dispatch]
+         |__ audio/acoustic_analyzer  -> match(DTW) + clarity(CNN) + stability + formant
+         |     |__ audio/features     -> MFCC + delta (numpy only)
+         |     |__ audio/model        -> 2-ch CNN, masked pooling, dual head (cls+reg)
+         |     |__ audio/formant      -> LPC root-finding -> F1/F2/F3
+         |__ vision/mouth_features    -> optional mouth opening/width scoring (Phase 2)
+         |__ scoring/utterance_score  -> blend acoustic 0.8 + visual 0.2
+         |__ scoring/progress         -> self-relative history (models/runs.jsonl)
+         |__ feedback/generator       -> articulatory hints
+
+STRENGTHS (genuinely well-engineered for a thesis)
+  - Each DSP decision is documented WITH its rationale: vocal-tract scaling
+    (avoids penalizing female/child anatomy), banded DTW, polyphase resampling
+    (anti-aliasing), log-mel clamping, masked pooling for variable length.
+  - Honest ML methodology: grouped stratified split, baselines printed every
+    epoch, confusion cap, silence guard. README explicitly warns against
+    quoting the inflated item-level-split numbers -- exactly the intellectual
+    honesty a thesis defense needs.
+  - core/result.py keeps a backward-compatible API shape while supporting
+    future task types; pipeline.py stub-routes syllable/word/sentence so the
+    roadmap is visible without pretending it is done.
+
+ISSUES TO FIX
+  1. DOC/CODE WEIGHT MISMATCH.
+     audio/acoustic_analyzer.py (docstring, lines 3-6) says weights are
+       match=0.55, clarity=0.30, stability=0.15   (three sub-scores)
+     but config.py (lines 57-60) actually uses
+       match=0.40, clarity=0.22, stability=0.08, formant=0.30  (four sub-scores)
+     The docstring is stale -> update it (misleads reader and examiner).
+  2. Many loose .txt design docs in new/ (HOW_IT_WORKS.txt,
+     SYSTEM_DESCRIPTION.txt, COMBINED_MULTIMODAL_*.txt, etc.) alongside
+     README.md. Drift risk -> consolidate into new/docs/.
+  3. final/ is a redundant OLDER copy of the same system. Editing the wrong
+     one is easy -> make new/ canonical, archive final/.
+  4. final/.venv is checked into the tree (a whole virtualenv). Should be
+     git-ignored and removed from the folder.
+
+
+================================================================================
+PROJECT B -- HEARING-AID DSP SIMULATION  (Hearing/)
+================================================================================
+
+A block-based hearing-aid signal-processing testbed. MATLAB/Simulink primary,
+with a runnable Python (numpy/scipy) mirror.
+
+  docs/literature_review_and_architecture.md
+      Strong, well-cited review (Kates, Puder, Launer, Strasser): AFC, noise
+      reduction, WDRC, EQ, closed-loop math (Barkhausen criterion).
+  python/baseline_crosstalk.py
+      Step 1: input->output with delayed/filtered acoustic crosstalk feedback.
+  python/hearing_aid_dsp.py (451 lines)
+      DSP blocks: AFC (NLMS), spectral NR, multiband WDRC, audiogram EQ,
+      safety limiter.
+  python/hearing_aid_pipeline.py
+      Step 2: sample-accurate CLOSED-LOOP chain
+        m = x + F(z)y  ->  e = m - AFC(y)  ->  NR -> crossover -> WDRC
+        -> EQ -> limiter -> y
+      with ERLE/dBFS telemetry and 4 test scenarios.
+
+Assessment: solid and self-consistent. The sample-by-sample IIR + closed-loop
+AFC is correctly implemented.
+
+NOTE: thematically DIFFERENT from Project A (hearing aids vs pronunciation
+training). The recorded thesis topic is the pronunciation system, so Hearing/
+reads as either a separate assignment or an abandoned direction. Clarify which.
+
+
+================================================================================
+RECOMMENDATIONS
+================================================================================
+  1. COMMIT THE REAL WORK. Add a proper .gitignore (venvs, models/*.pt, audio,
+     __pycache__) and commit new/ + Hearing/. Nothing real is versioned today.
+  2. Pick ONE canonical pronunciation codebase (new/); archive final/.
+  3. Fix the stale weight docstring in audio/acoustic_analyzer.py.
+  4. Clarify project scope -- is Hearing/ part of the thesis or separate?
+     If separate, split it into its own repo.
+  5. Consolidate scattered .txt docs into new/docs/.
+================================================================================

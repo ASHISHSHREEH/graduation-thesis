@@ -1,0 +1,50 @@
+{
+  "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
+  "sample_rate": 16000,
+  "num_samples": 204800,
+  "peak_out": 0.8055007467787607,
+  "transitions": [
+    {
+      "time_s": 0.0,
+      "scene": "speech_in_quiet"
+    },
+    {
+      "time_s": 3.96,
+      "scene": "speech_in_noise"
+    },
+    {
+      "time_s": 7.45,
+      "scene": "noise"
+    },
+    {
+      "time_s": 9.84,
+      "scene": "music"
+    }
+  ],
+  "segments": {
+    "speech_in_quiet": {
+      "steady_state_accuracy": 1.0,
+      "rms_in_dbfs": -16.77627253104532,
+      "rms_out_dbfs": -19.56865911871389,
+      "dominant_predicted": "speech_in_quiet"
+    },
+    "speech_in_noise": {
+      "steady_state_accuracy": 0.8872954545454546,
+      "rms_in_dbfs": -15.964604276577631,
+      "rms_out_dbfs": -13.922580355008789,
+      "dominant_predicted": "speech_in_noise"
+    },
+    "noise": {
+      "steady_state_accuracy": 0.7818409090909091,
+      "rms_in_dbfs": -23.71202225541974,
+      "rms_out_dbfs": -17.254171870678814,
+      "dominant_predicted": "noise"
+    },
+    "music": {
+      "steady_state_accuracy": 1.0,
+      "rms_in_dbfs": -18.18789401669737,
+      "rms_out_dbfs": -22.161764214873326,
+      "dominant_predicted": "music"
+    }
+  }
+}

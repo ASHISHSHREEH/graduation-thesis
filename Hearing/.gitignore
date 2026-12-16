@@ -1,0 +1,17 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local IDE / tool settings
+.vscode/
+.claude/
+
+# Generated large binary audio & compiled artifacts (keep JSON metrics & figures)
+outputs/*.wav
+outputs/*.exe
+outputs/hearing_aid_wav_test
+outputs/matlab_codegen/
+
+# Simulink autosave / temp
+*.slx.autosave
+*.mex*

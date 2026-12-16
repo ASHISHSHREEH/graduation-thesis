@@ -1,0 +1,62 @@
+{
+  "input_source": "D:\\My projects\\thesis\\all\\data\\ABA\\wav\\arctic_a0001.wav",
+  "sample_rate": 44100,
+  "num_samples": 141120,
+  "scenarios": {
+    "step2_no_afc_strong_fb": {
+      "rms_in_dbfs": -16.773640621998712,
+      "rms_out_dbfs": -9.957497605923642,
+      "rms_true_feedback_ss_dbfs": -13.607497473957256,
+      "rms_residual_feedback_ss_dbfs": -13.607497473957256,
+      "afc_cancellation_db": 0.0,
+      "afc_error_vs_clean_db": 11.22071992780513,
+      "peak_out": 0.9688010257441396,
+      "delay_samples": 132.0,
+      "afc_taps": 397.0
+    },
+    "step2_full_pipeline_clean": {
+      "rms_in_dbfs": -16.773640621998712,
+      "rms_out_dbfs": -19.11915470608929,
+      "rms_true_feedback_ss_dbfs": -30.152398638918502,
+      "rms_residual_feedback_ss_dbfs": -32.12935841971226,
+      "afc_cancellation_db": 1.9769597807937587,
+      "afc_error_vs_clean_db": -0.5973529470935531,
+      "peak_out": 0.8527703413963095,
+      "delay_samples": 132.0,
+      "afc_taps": 397.0
+    },
+    "step2_full_pipeline_soft_speech": {
+      "rms_in_dbfs": -36.77364062145952,
+      "rms_out_dbfs": -32.629633956293844,
+      "rms_true_feedback_ss_dbfs": -46.285717819073,
+      "rms_residual_feedback_ss_dbfs": -51.10203901554128,
+      "afc_cancellation_db": 4.816321196468273,
+      "afc_error_vs_clean_db": -0.8010356482369969,
+      "peak_out": 0.32764512514689836,
+      "delay_samples": 132.0,
+      "afc_taps": 397.0
+    },
+    "step2_full_pipeline_noisy": {
+      "rms_in_dbfs": -16.366520256259143,
+      "rms_out_dbfs": -16.6238022488097,
+      "rms_true_feedback_ss_dbfs": -22.99553090436052,
+      "rms_residual_feedback_ss_dbfs": -34.570896037483806,
+      "afc_cancellation_db": 11.575365133123292,
+      "afc_error_vs_clean_db": -0.1240602988027187,
+      "peak_out": 0.7846731146001671,
+      "delay_samples": 132.0,
+      "afc_taps": 397.0
+    },
+    "step2_nr_bypassed_noisy": {
+      "rms_in_dbfs": -16.366520256259143,
+      "rms_out_dbfs": -15.270111872132334,
+      "rms_true_feedback_ss_dbfs": -21.209014450527892,
+      "rms_residual_feedback_ss_dbfs": -24.394059015824567,
+      "afc_cancellation_db": 3.1850445652966695,
+      "afc_error_vs_clean_db": 1.7266357216762118,
+      "peak_out": 0.8800245786556019,
+      "delay_samples": 132.0,
+      "afc_taps": 397.0
+    }
+  }
+}
