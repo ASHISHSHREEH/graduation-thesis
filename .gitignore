@@ -1,0 +1,13 @@
+
+clarity_CPC2_data/
+*.tgz
+*.tar.gz
+
+fix_cpc2_links.py
+
+fix_cpc2_links.py
+
+Hearing/outputs/cpc2_index*.csv
+Hearing/outputs/haspi_*.csv
+Hearing/outputs/baseline_*.csv
+._*
