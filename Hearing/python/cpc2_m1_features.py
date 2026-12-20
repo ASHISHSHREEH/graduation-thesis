@@ -32,20 +32,6 @@ plotting code runs here.
 """
 from __future__ import annotations
 
-import sys
-import types
-
-# --- matplotlib stub (env lacks matplotlib; we only need the feature extractor) ---
-# Must run before importing cpc2_features / speech_pattern_assessment, and it runs
-# in every spawned worker too (each worker re-imports this module top-to-bottom).
-if "matplotlib" not in sys.modules:
-    _mpl = types.ModuleType("matplotlib")
-    _mpl.use = lambda *a, **k: None
-    _plt = types.ModuleType("matplotlib.pyplot")
-    _mpl.pyplot = _plt
-    sys.modules["matplotlib"] = _mpl
-    sys.modules["matplotlib.pyplot"] = _plt
-
 import argparse
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed

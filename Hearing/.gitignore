@@ -13,6 +13,11 @@ outputs/*.exe
 # Model M1 feature-extraction outputs and run logs (large, regenerable)
 outputs/m1_*.csv
 outputs/m1_*.log
+
+# Model M2 outputs (predictions, metrics, coefficients -- regenerable)
+# NOTE: this file lives in Hearing/, so the pattern is relative to Hearing/;
+# "outputs/m2_*.csv" here == "Hearing/outputs/m2_*.csv" from the repo root.
+outputs/m2_*.csv
 outputs/hearing_aid_wav_test
 outputs/matlab_codegen/
 
