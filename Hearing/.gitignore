@@ -9,6 +9,10 @@ __pycache__/
 # Generated large binary audio & compiled artifacts (keep JSON metrics & figures)
 outputs/*.wav
 outputs/*.exe
+
+# Model M1 feature-extraction outputs and run logs (large, regenerable)
+outputs/m1_*.csv
+outputs/m1_*.log
 outputs/hearing_aid_wav_test
 outputs/matlab_codegen/
 

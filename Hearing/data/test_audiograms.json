@@ -1,0 +1,15 @@
+{
+  "_note": "PLACEHOLDER audiograms for wiring up the Layer-2 ablation harness ONLY. The dB-HL values below are round placeholder numbers, NOT real standard audiograms. Before reporting any result, replace these two entries with the Bisgaard (2010) standard audiograms N3 (moderate flat) and S2 (steeply sloping high-frequency) copied from the published table in Bisgaard, Vlaming & Dahlquist (2010), 'Standard Audiograms for the IEC 60118-15 Measurement Procedure', Trends in Amplification 14(2):113-120. Schema mirrors CPC2 listeners.json: {id: {name, audiogram_cfs, audiogram_levels_l, audiogram_levels_r}} in dB HL.",
+  "PLACEHOLDER_flat_moderate": {
+    "name": "PLACEHOLDER flat moderate (replace with Bisgaard N3)",
+    "audiogram_cfs": [250, 500, 1000, 2000, 3000, 4000, 6000, 8000],
+    "audiogram_levels_l": [45, 45, 45, 45, 45, 45, 45, 45],
+    "audiogram_levels_r": [45, 45, 45, 45, 45, 45, 45, 45]
+  },
+  "PLACEHOLDER_steep_highfreq": {
+    "name": "PLACEHOLDER steep high-frequency (replace with Bisgaard S2)",
+    "audiogram_cfs": [250, 500, 1000, 2000, 3000, 4000, 6000, 8000],
+    "audiogram_levels_l": [10, 10, 20, 40, 55, 65, 70, 75],
+    "audiogram_levels_r": [10, 10, 20, 40, 55, 65, 70, 75]
+  }
+}

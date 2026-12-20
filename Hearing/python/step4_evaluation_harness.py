@@ -2,7 +2,7 @@
 
 Integrates evaluation ideas from Samarasekara et al. (2026) [environmental &
 speech-in-noise evaluation] and Zahorian et al. [DCTC / spectral-shape vowel
-preservation] plus STFT spectrogram visualization into `D:\\My projects\\thesis\\Hearing`.
+preservation] plus STFT spectrogram visualization into the Hearing project.
 
 Measures across SNR conditions (0, +5, +10 dB) with closed-loop crosstalk:
   - Input SNR vs. Output Segmental SNR (Delta SegSNR, dB)

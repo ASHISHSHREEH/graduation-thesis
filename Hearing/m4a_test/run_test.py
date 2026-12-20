@@ -13,7 +13,8 @@ import librosa
 import imageio_ffmpeg
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-SRC = r"D:\My projects\thesis\Hearing"
+# Hearing/ project root, derived from this file's location (Hearing/m4a_test/run_test.py)
+SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(SRC, "m4a_test")
 os.makedirs(OUT, exist_ok=True)
 SR = 16000
